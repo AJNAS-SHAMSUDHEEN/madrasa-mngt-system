@@ -72,6 +72,125 @@ service cloud.firestore {
     //   - markedByName: string (required, 1..120 chars)
     //   - updatedAt: string | timestamp (required)
     //
+    // Collection: fee_settings
+    // Document ID: {tenantId}
+    // Fields:
+    //   - tenantId: string (required, == tenantId, immutable)
+    //   - requireTeacherPaymentVerification: bool (required)
+    //   - excessPaymentPolicy: string (required, 'reject' | 'cap_to_balance')
+    //   - receiptPrefix: string (required, 1..16 chars)
+    //   - nextReceiptSeq: number (required, >= 1)
+    //   - updatedAt: string | timestamp (required)
+    //
+    // Collection: fee_plans
+    // Document ID: {planId}
+    // Fields:
+    //   - id: string (required, == planId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - name: string (required, 1..120 chars)
+    //   - category: string (required, 'monthly' | 'admission' | 'examination' | 'annual' | 'special' | 'custom')
+    //   - classId: string (required, 0..128 chars)
+    //   - className: string (required, 1..120 chars)
+    //   - amount: number (required, >= 0)
+    //   - frequency: string (required, 'monthly' | 'one_time' | 'annual' | 'custom')
+    //   - dueDayOfMonth: number (required, >= 1 && <= 28)
+    //   - academicYear: string (required, 1..40 chars)
+    //   - description: string (required, 0..1000 chars)
+    //   - allowInstallments: bool (required)
+    //   - installmentCount: number (required, >= 1 && <= 12)
+    //   - status: string (required, 'active' | 'inactive')
+    //   - createdAt: string | timestamp (required, immutable)
+    //   - updatedAt: string | timestamp (required)
+    //
+    // Collection: student_fee_assignments
+    // Document ID: {assignmentId}
+    // Fields:
+    //   - id: string (required, == assignmentId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - classId: string (required, 0..128 chars)
+    //   - planId: string (required, 1..128 chars, immutable)
+    //   - planName: string (required, 1..120 chars)
+    //   - customAmount: number | null (required, null or >= 0)
+    //   - discountAmount: number (required, >= 0)
+    //   - discountReason: string (required, 0..500 chars)
+    //   - effectiveAmount: number (required, >= 0)
+    //   - status: string (required, 'active' | 'inactive')
+    //   - updatedAt: string | timestamp (required)
+    //
+    // Collection: fee_records
+    // Document ID: {recordId}
+    // Fields:
+    //   - id: string (required, == recordId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - rollNumber: string (required, 1..40 chars)
+    //   - classId: string (required, 0..128 chars, immutable)
+    //   - className: string (required, 0..120 chars)
+    //   - guardianName: string (required, 0..120 chars)
+    //   - guardianPhone: string (required, 0..40 chars)
+    //   - planId: string (required, 1..128 chars, immutable)
+    //   - planName: string (required, 1..120 chars)
+    //   - category: string (required, 'monthly' | 'admission' | 'examination' | 'annual' | 'special' | 'custom')
+    //   - academicYear: string (required, 1..40 chars)
+    //   - feePeriod: string (required, 1..40 chars, immutable)
+    //   - dueDate: string (required, YYYY-MM-DD, 10 chars)
+    //   - totalPayable: number (required, >= 0)
+    //   - paidAmount: number (required, >= 0)
+    //   - pendingVerificationAmount: number (required, >= 0)
+    //   - balanceAmount: number (required, >= 0)
+    //   - status: string (required, 'paid' | 'partially_paid' | 'pending' | 'overdue' | 'pending_verification' | 'waived')
+    //   - installments: list (required, <= 12 items)
+    //   - createdAt: string | timestamp (required, immutable)
+    //   - updatedAt: string | timestamp (required)
+    //
+    // Collection: fee_payments
+    // Document ID: {paymentId}
+    // Fields:
+    //   - id: string (required, == paymentId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - feeRecordId: string (required, 1..256 chars, immutable)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - rollNumber: string (required, 1..40 chars)
+    //   - classId: string (required, 0..128 chars, immutable)
+    //   - className: string (required, 0..120 chars)
+    //   - feePeriod: string (required, 1..40 chars)
+    //   - planName: string (required, 1..120 chars)
+    //   - installmentIndex: int | null (required, null or >= 1)
+    //   - amount: number (required, > 0, immutable)
+    //   - paymentDate: string (required, YYYY-MM-DD, 10 chars, immutable)
+    //   - method: string (required, 'cash' | 'upi' | 'bank_transfer' | 'other', immutable)
+    //   - referenceNumber: string (required, 0..120 chars)
+    //   - recordedBy: string (required, 1..128 chars, immutable)
+    //   - recordedByName: string (required, 1..120 chars)
+    //   - recordedByRole: string (required, 'institution_admin' | 'teacher', immutable)
+    //   - status: string (required, 'verified' | 'pending_verification' | 'rejected' | 'reversed')
+    //   - verifiedBy: string | null (required)
+    //   - verifiedByName: string | null (required)
+    //   - verifiedAt: string | timestamp | null (required)
+    //   - rejectionReason: string (required, 0..500 chars)
+    //   - receiptNumber: string (required, 1..64 chars, immutable)
+    //   - remarks: string (required, 0..500 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
+    // Collection: fee_corrections
+    // Document ID: {correctionId}
+    // Fields:
+    //   - id: string (required, == correctionId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - paymentId: string (required, 1..128 chars, immutable)
+    //   - feeRecordId: string (required, 1..256 chars, immutable)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - action: string (required, 'reversal' | 'amount_correction', immutable)
+    //   - originalAmount: number (required, >= 0, immutable)
+    //   - correctedAmount: number (required, >= 0, immutable)
+    //   - reason: string (required, 3..500 chars, immutable)
+    //   - performedBy: string (required, 1..128 chars, immutable)
+    //   - performedByName: string (required, 1..120 chars, immutable)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -127,6 +246,39 @@ service cloud.firestore {
 
     function isStaff(tenantId) {
       return isInstitutionAdmin(tenantId) || isTeacher(tenantId);
+    }
+
+    function isAssignedTeacherOfClass(tenantId, classId) {
+      return isTeacher(tenantId) &&
+        classId is string &&
+        classId.size() > 0 &&
+        exists(/databases/$(database)/documents/classes/$(classId)) &&
+        get(/databases/$(database)/documents/classes/$(classId)).data.tenantId == tenantId &&
+        get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid;
+    }
+
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    function isPositiveNumber(val) {
+      return val is number && val > 0;
+    }
+
+    function isNullableNonNegativeNumber(val) {
+      return val == null || (val is number && val >= 0);
+    }
+
+    function isNullablePositiveInt(val) {
+      return val == null || (val is int && val >= 1);
+    }
+
+    function isNullableString(val, minLen, maxLen) {
+      return val == null || (val is string && val.size() >= minLen && val.size() <= maxLen);
+    }
+
+    function isNullableTimestampOrDateString(val) {
+      return val == null || isValidTimestampOrDateString(val);
     }
 
     function hasRequiredFields(fields) {
@@ -251,6 +403,187 @@ service cloud.firestore {
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
         isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidFeeSettings(data, tenantId) {
+      return hasRequiredFields([
+          'tenantId', 'requireTeacherPaymentVerification', 'excessPaymentPolicy',
+          'receiptPrefix', 'nextReceiptSeq', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'tenantId', 'requireTeacherPaymentVerification', 'excessPaymentPolicy',
+          'receiptPrefix', 'nextReceiptSeq', 'updatedAt'
+        ]) &&
+        data.tenantId is string && data.tenantId == tenantId &&
+        data.requireTeacherPaymentVerification is bool &&
+        data.excessPaymentPolicy in ['reject', 'cap_to_balance'] &&
+        validStringLength('receiptPrefix', 1, 16) &&
+        data.nextReceiptSeq is number && data.nextReceiptSeq >= 1 &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidFeePlan(data, planId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'name', 'category', 'classId', 'className',
+          'amount', 'frequency', 'dueDayOfMonth', 'academicYear', 'description',
+          'allowInstallments', 'installmentCount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'name', 'category', 'classId', 'className',
+          'amount', 'frequency', 'dueDayOfMonth', 'academicYear', 'description',
+          'allowInstallments', 'installmentCount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == planId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('name', 1, 120) &&
+        data.category in ['monthly', 'admission', 'examination', 'annual', 'special', 'custom'] &&
+        validStringLength('classId', 0, 128) &&
+        validStringLength('className', 1, 120) &&
+        isNonNegativeNumber(data.amount) &&
+        data.frequency in ['monthly', 'one_time', 'annual', 'custom'] &&
+        data.dueDayOfMonth is number && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 28 &&
+        validStringLength('academicYear', 1, 40) &&
+        validStringLength('description', 0, 1000) &&
+        data.allowInstallments is bool &&
+        data.installmentCount is number && data.installmentCount >= 1 && data.installmentCount <= 12 &&
+        data.status in ['active', 'inactive'] &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidStudentFeeAssignment(data, assignmentId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'studentId', 'classId', 'planId', 'planName',
+          'customAmount', 'discountAmount', 'discountReason', 'effectiveAmount',
+          'status', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'studentId', 'classId', 'planId', 'planName',
+          'customAmount', 'discountAmount', 'discountReason', 'effectiveAmount',
+          'status', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == assignmentId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('classId', 0, 128) &&
+        validStringLength('planId', 1, 128) &&
+        validStringLength('planName', 1, 120) &&
+        isNullableNonNegativeNumber(data.customAmount) &&
+        isNonNegativeNumber(data.discountAmount) &&
+        validStringLength('discountReason', 0, 500) &&
+        isNonNegativeNumber(data.effectiveAmount) &&
+        data.status in ['active', 'inactive'] &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidFeeRecord(data, recordId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'guardianName', 'guardianPhone',
+          'planId', 'planName', 'category', 'academicYear', 'feePeriod', 'dueDate',
+          'totalPayable', 'paidAmount', 'pendingVerificationAmount', 'balanceAmount',
+          'status', 'installments', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'guardianName', 'guardianPhone',
+          'planId', 'planName', 'category', 'academicYear', 'feePeriod', 'dueDate',
+          'totalPayable', 'paidAmount', 'pendingVerificationAmount', 'balanceAmount',
+          'status', 'installments', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        validStringLength('rollNumber', 1, 40) &&
+        validStringLength('classId', 0, 128) &&
+        validStringLength('className', 0, 120) &&
+        validStringLength('guardianName', 0, 120) &&
+        validStringLength('guardianPhone', 0, 40) &&
+        validStringLength('planId', 1, 128) &&
+        validStringLength('planName', 1, 120) &&
+        data.category in ['monthly', 'admission', 'examination', 'annual', 'special', 'custom'] &&
+        validStringLength('academicYear', 1, 40) &&
+        validStringLength('feePeriod', 1, 40) &&
+        isValidIsoDateOnly(data.dueDate) &&
+        isNonNegativeNumber(data.totalPayable) &&
+        isNonNegativeNumber(data.paidAmount) &&
+        isNonNegativeNumber(data.pendingVerificationAmount) &&
+        isNonNegativeNumber(data.balanceAmount) &&
+        data.status in ['paid', 'partially_paid', 'pending', 'overdue', 'pending_verification', 'waived'] &&
+        data.installments is list && data.installments.size() <= 12 &&
+        isValidTimestampOrDateString(data.createdAt) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidFeePayment(data, paymentId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'feeRecordId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'feePeriod', 'planName', 'installmentIndex',
+          'amount', 'paymentDate', 'method', 'referenceNumber',
+          'recordedBy', 'recordedByName', 'recordedByRole', 'status',
+          'verifiedBy', 'verifiedByName', 'verifiedAt', 'rejectionReason',
+          'receiptNumber', 'remarks', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'feeRecordId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'feePeriod', 'planName', 'installmentIndex',
+          'amount', 'paymentDate', 'method', 'referenceNumber',
+          'recordedBy', 'recordedByName', 'recordedByRole', 'status',
+          'verifiedBy', 'verifiedByName', 'verifiedAt', 'rejectionReason',
+          'receiptNumber', 'remarks', 'createdAt'
+        ]) &&
+        data.id is string && data.id == paymentId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('feeRecordId', 1, 256) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        validStringLength('rollNumber', 1, 40) &&
+        validStringLength('classId', 0, 128) &&
+        validStringLength('className', 0, 120) &&
+        validStringLength('feePeriod', 1, 40) &&
+        validStringLength('planName', 1, 120) &&
+        isNullablePositiveInt(data.installmentIndex) &&
+        isPositiveNumber(data.amount) &&
+        isValidIsoDateOnly(data.paymentDate) &&
+        data.method in ['cash', 'upi', 'bank_transfer', 'other'] &&
+        validStringLength('referenceNumber', 0, 120) &&
+        validStringLength('recordedBy', 1, 128) &&
+        validStringLength('recordedByName', 1, 120) &&
+        data.recordedByRole in ['institution_admin', 'teacher'] &&
+        data.status in ['verified', 'pending_verification', 'rejected', 'reversed'] &&
+        isNullableString(data.verifiedBy, 1, 128) &&
+        isNullableString(data.verifiedByName, 1, 120) &&
+        isNullableTimestampOrDateString(data.verifiedAt) &&
+        validStringLength('rejectionReason', 0, 500) &&
+        validStringLength('receiptNumber', 1, 64) &&
+        validStringLength('remarks', 0, 500) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
+    function isValidFeeCorrection(data, correctionId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'paymentId', 'feeRecordId', 'studentId', 'action',
+          'originalAmount', 'correctedAmount', 'reason',
+          'performedBy', 'performedByName', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'paymentId', 'feeRecordId', 'studentId', 'action',
+          'originalAmount', 'correctedAmount', 'reason',
+          'performedBy', 'performedByName', 'createdAt'
+        ]) &&
+        data.id is string && data.id == correctionId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('paymentId', 1, 128) &&
+        validStringLength('feeRecordId', 1, 256) &&
+        validStringLength('studentId', 1, 128) &&
+        data.action in ['reversal', 'amount_correction'] &&
+        isNonNegativeNumber(data.originalAmount) &&
+        isNonNegativeNumber(data.correctedAmount) &&
+        validStringLength('reason', 3, 500) &&
+        validStringLength('performedBy', 1, 128) &&
+        validStringLength('performedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.createdAt);
     }
 
     // ===============================================================
@@ -383,6 +716,117 @@ service cloud.firestore {
         );
 
       allow delete: if isSuperAdmin();
+    }
+
+    // 6. Fee Settings
+    match /fee_settings/{tenantId} {
+      allow read: if isStaff(tenantId);
+
+      allow create: if isValidFeeSettings(request.resource.data, tenantId) &&
+        isInstitutionAdmin(tenantId);
+
+      allow update: if isValidFeeSettings(request.resource.data, tenantId) &&
+        areImmutableFieldsUnchanged(['tenantId']) && (
+          isInstitutionAdmin(tenantId) ||
+          (
+            isTeacher(tenantId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nextReceiptSeq', 'updatedAt']) &&
+            request.resource.data.nextReceiptSeq == resource.data.nextReceiptSeq + 1
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 7. Fee Plans
+    match /fee_plans/{planId} {
+      allow read: if isStaff(resource.data.tenantId);
+
+      allow create: if isValidFeePlan(request.resource.data, planId) &&
+        isInstitutionAdmin(request.resource.data.tenantId);
+
+      allow update: if isValidFeePlan(request.resource.data, planId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'createdAt']) &&
+        isInstitutionAdmin(resource.data.tenantId);
+
+      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 8. Student Fee Assignments
+    match /student_fee_assignments/{assignmentId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId);
+
+      allow create: if isValidStudentFeeAssignment(request.resource.data, assignmentId) &&
+        isInstitutionAdmin(request.resource.data.tenantId);
+
+      allow update: if isValidStudentFeeAssignment(request.resource.data, assignmentId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'studentId', 'planId']) &&
+        isInstitutionAdmin(resource.data.tenantId);
+
+      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 9. Fee Records
+    match /fee_records/{recordId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        (isSameTenant(resource.data.tenantId) && resource.data.studentId == request.auth.uid);
+
+      allow create: if isValidFeeRecord(request.resource.data, recordId) &&
+        isInstitutionAdmin(request.resource.data.tenantId);
+
+      allow update: if isValidFeeRecord(request.resource.data, recordId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'studentId', 'classId', 'planId', 'feePeriod', 'createdAt']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          (
+            isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'paidAmount', 'pendingVerificationAmount', 'balanceAmount',
+              'status', 'installments', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 10. Fee Payments
+    match /fee_payments/{paymentId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        (isSameTenant(resource.data.tenantId) && resource.data.studentId == request.auth.uid);
+
+      allow create: if isValidFeePayment(request.resource.data, paymentId) && (
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        (
+          isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId) &&
+          request.resource.data.recordedBy == request.auth.uid &&
+          request.resource.data.recordedByRole == 'teacher' &&
+          request.resource.data.status in ['pending_verification', 'verified']
+        )
+      );
+
+      allow update: if isValidFeePayment(request.resource.data, paymentId) &&
+        areImmutableFieldsUnchanged([
+          'id', 'tenantId', 'feeRecordId', 'studentId', 'classId',
+          'amount', 'paymentDate', 'method', 'recordedBy', 'recordedByRole',
+          'receiptNumber', 'createdAt'
+        ]) &&
+        isInstitutionAdmin(resource.data.tenantId);
+
+      allow delete: if false;
+    }
+
+    // 11. Fee Corrections (Immutable Audit Trail)
+    match /fee_corrections/{correctionId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId);
+
+      allow create: if isValidFeeCorrection(request.resource.data, correctionId) &&
+        isInstitutionAdmin(request.resource.data.tenantId);
+
+      allow update: if false;
+      allow delete: if false;
     }
 
     // Default deny all other paths

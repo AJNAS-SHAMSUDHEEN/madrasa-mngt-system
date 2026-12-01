@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   LogOut,
   Building2,
+  Wallet,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -61,6 +62,11 @@ export default function DashboardShell({
             label: "My Attendance",
             icon: GraduationCap,
           },
+          {
+            href: "/dashboard/student/fees",
+            label: "My Fees",
+            icon: Wallet,
+          },
         ]
       : userRole === "teacher"
       ? [
@@ -73,6 +79,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher/students",
             label: "Students",
             icon: Users,
+          },
+          {
+            href: "/dashboard/teacher/fees",
+            label: "Fees",
+            icon: Wallet,
           },
         ]
       : [
@@ -90,6 +101,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher/students",
             label: "Students",
             icon: Users,
+          },
+          {
+            href: "/dashboard/admin/fees",
+            label: "Fees",
+            icon: Wallet,
           },
         ];
 
