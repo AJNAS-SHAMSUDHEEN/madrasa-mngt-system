@@ -27,6 +27,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: "Super Admin",
   institution_admin: "Institution Admin",
   teacher: "Teacher",
+  parent: "Parent",
   student: "Student",
 };
 
@@ -55,16 +56,16 @@ export default function DashboardShell({
             icon: ShieldCheck,
           },
         ]
-      : userRole === "student"
+      : userRole === "parent" || userRole === "student"
       ? [
           {
             href: "/dashboard/student",
-            label: "My Attendance",
+            label: userRole === "parent" ? "My Children" : "My Attendance",
             icon: GraduationCap,
           },
           {
             href: "/dashboard/student/fees",
-            label: "My Fees",
+            label: "Fees",
             icon: Wallet,
           },
         ]

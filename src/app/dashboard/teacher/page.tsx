@@ -11,6 +11,7 @@ export default function TeacherDashboardPage() {
           tenantId={session.tenant.id}
           userId={session.user.uid}
           userName={session.user.name}
+          userRole={session.user.role}
         />
       )}
     </AuthGuard>

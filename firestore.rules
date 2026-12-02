@@ -16,6 +16,7 @@ service cloud.firestore {
     //   - plan: string (required, 'starter' | 'pro' | 'enterprise')
     //   - status: string (required, 'active' | 'suspended')
     //   - adminEmail: string (required, valid email, <= 254 chars)
+    //   - aggregateStats: map (optional, { studentCount, teacherCount, classCount } >= 0)
     //   - createdAt: string | timestamp (required, immutable)
     //
     // Collection: users
@@ -25,7 +26,9 @@ service cloud.firestore {
     //   - tenantId: string (required, 1..128 chars, immutable except super_admin)
     //   - name: string (required, 1..120 chars)
     //   - email: string (required, valid email, <= 254 chars, immutable except super_admin)
-    //   - role: string (required, 'super_admin' | 'institution_admin' | 'teacher' | 'student', immutable except super_admin)
+    //   - phone: string (optional, 0..40 chars)
+    //   - role: string (required, 'super_admin' | 'institution_admin' | 'teacher' | 'parent' | 'student', immutable except super_admin)
+    //   - status: string (optional, 'active' | 'suspended')
     //   - createdAt: string | timestamp (required, immutable)
     //
     // Collection: classes
@@ -40,15 +43,16 @@ service cloud.firestore {
     //   - createdAt: string | timestamp (required, immutable)
     //
     // Collection: student_profiles
-    // Document ID: {profileId} (matches student's Firebase Auth UID)
+    // Document ID: {profileId} (auto-generated or Firebase Auth UID)
     // Fields:
     //   - id: string (required, == profileId, immutable)
     //   - tenantId: string (required, 1..128 chars, immutable)
-    //   - userId: string (required, == profileId, immutable)
+    //   - userId: string (required, 0..128 chars, immutable)
+    //   - parentUid: string (optional, 0..128 chars)
     //   - classId: string (required, 0..128 chars)
     //   - rollNumber: string (required, 1..40 chars)
     //   - name: string (required, 1..120 chars)
-    //   - email: string (required, valid email, <= 254 chars)
+    //   - email: string (required, "" or valid email <= 254 chars)
     //   - guardianName: string (required, 0..120 chars)
     //   - guardianPhone: string (required, 0..40 chars)
     //   - dateOfBirth: string (required, 0..40 chars)
@@ -56,6 +60,16 @@ service cloud.firestore {
     //   - enrollmentDate: string (required, 1..40 chars, immutable)
     //   - notes: string (required, 0..1000 chars)
     //   - status: string (required, 'active' | 'inactive')
+    //
+    // Collection: parent_links
+    // Document ID: {linkId} (${tenantId}_${normalizedPhone})
+    // Fields:
+    //   - id: string (required, == linkId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - phone: string (required, 1..40 chars, immutable)
+    //   - parentUid: string (required, 1..128 chars, immutable)
+    //   - parentName: string (required, 1..120 chars)
+    //   - createdAt: string | timestamp (required, immutable)
     //
     // Collection: attendance_records
     // Document ID: {recordId} (${tenantId}_${classId}_${studentId}_${date})
@@ -225,15 +239,29 @@ service cloud.firestore {
       return userDoc().data.tenantId;
     }
 
+    function isActiveUser() {
+      return userDocExists() &&
+        (!('status' in userDoc().data) || userDoc().data.status == 'active');
+    }
+
+    function isActiveTenant(tenantId) {
+      return tenantId is string &&
+        tenantId.size() > 0 &&
+        exists(/databases/$(database)/documents/tenants/$(tenantId)) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)).data.status == 'active';
+    }
+
     function isSuperAdmin() {
       return isAuthenticated() && (
         ('role' in request.auth.token && request.auth.token.role == 'super_admin') ||
-        (userDocExists() && userRole() == 'super_admin')
+        (isActiveUser() && userRole() == 'super_admin')
       );
     }
 
     function isSameTenant(tenantId) {
-      return userDocExists() && userTenantId() == tenantId;
+      return isActiveUser() &&
+        userTenantId() == tenantId &&
+        isActiveTenant(tenantId);
     }
 
     function isInstitutionAdmin(tenantId) {
@@ -242,6 +270,10 @@ service cloud.firestore {
 
     function isTeacher(tenantId) {
       return isSameTenant(tenantId) && userRole() == 'teacher';
+    }
+
+    function isParent(tenantId) {
+      return isSameTenant(tenantId) && userRole() == 'parent';
     }
 
     function isStaff(tenantId) {
@@ -255,6 +287,16 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/classes/$(classId)) &&
         get(/databases/$(database)/documents/classes/$(classId)).data.tenantId == tenantId &&
         get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid;
+    }
+
+    function isParentOfStudent(tenantId, studentId) {
+      return isParent(tenantId) &&
+        studentId is string &&
+        studentId.size() > 0 &&
+        exists(/databases/$(database)/documents/student_profiles/$(studentId)) &&
+        get(/databases/$(database)/documents/student_profiles/$(studentId)).data.tenantId == tenantId &&
+        'parentUid' in get(/databases/$(database)/documents/student_profiles/$(studentId)).data &&
+        get(/databases/$(database)/documents/student_profiles/$(studentId)).data.parentUid == request.auth.uid;
     }
 
     function isNonNegativeNumber(val) {
@@ -317,30 +359,48 @@ service cloud.firestore {
         val.matches("^\\d{4}-\\d{2}-\\d{2}$");
     }
 
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidAggregateStats(stats) {
+      return stats is map &&
+        stats.keys().hasOnly(['studentCount', 'teacherCount', 'classCount']) &&
+        (!('studentCount' in stats) || isNonNegativeNumber(stats.studentCount)) &&
+        (!('teacherCount' in stats) || isNonNegativeNumber(stats.teacherCount)) &&
+        (!('classCount' in stats) || isNonNegativeNumber(stats.classCount));
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
 
     function isValidTenant(data, tenantId) {
       return hasRequiredFields(['id', 'name', 'slug', 'plan', 'status', 'adminEmail', 'createdAt']) &&
-        hasOnlyAllowedFields(['id', 'name', 'slug', 'plan', 'status', 'adminEmail', 'createdAt']) &&
+        hasOnlyAllowedFields(['id', 'name', 'slug', 'plan', 'status', 'adminEmail', 'aggregateStats', 'createdAt']) &&
         data.id is string && data.id == tenantId &&
         validStringLength('name', 1, 120) &&
         validStringLength('slug', 1, 140) &&
         data.plan in ['starter', 'pro', 'enterprise'] &&
         data.status in ['active', 'suspended'] &&
         isValidEmail(data.adminEmail) &&
+        (!('aggregateStats' in data) || isValidAggregateStats(data.aggregateStats)) &&
         isValidTimestampOrDateString(data.createdAt);
     }
 
     function isValidUser(data, uid) {
       return hasRequiredFields(['uid', 'tenantId', 'name', 'email', 'role', 'createdAt']) &&
-        hasOnlyAllowedFields(['uid', 'tenantId', 'name', 'email', 'role', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'tenantId', 'name', 'email', 'phone', 'role', 'status', 'createdAt']) &&
         data.uid is string && data.uid == uid &&
         validStringLength('tenantId', 1, 128) &&
         validStringLength('name', 1, 120) &&
         isValidEmail(data.email) &&
-        data.role in ['super_admin', 'institution_admin', 'teacher', 'student'] &&
+        isValidOptionalString('phone', 0, 40) &&
+        data.role in ['super_admin', 'institution_admin', 'teacher', 'parent', 'student'] &&
+        (!('status' in data) || data.status in ['active', 'suspended']) &&
         isValidTimestampOrDateString(data.createdAt);
     }
 
@@ -363,17 +423,18 @@ service cloud.firestore {
           'enrollmentDate', 'notes', 'status'
         ]) &&
         hasOnlyAllowedFields([
-          'id', 'tenantId', 'userId', 'classId', 'rollNumber', 'name', 'email',
+          'id', 'tenantId', 'userId', 'parentUid', 'classId', 'rollNumber', 'name', 'email',
           'guardianName', 'guardianPhone', 'dateOfBirth', 'address',
           'enrollmentDate', 'notes', 'status'
         ]) &&
         data.id is string && data.id == profileId &&
         validStringLength('tenantId', 1, 128) &&
-        data.userId is string && data.userId == profileId &&
+        data.userId is string && (data.userId == profileId || data.userId == '') &&
+        isValidOptionalString('parentUid', 0, 128) &&
         validStringLength('classId', 0, 128) &&
         validStringLength('rollNumber', 1, 40) &&
         validStringLength('name', 1, 120) &&
-        isValidEmail(data.email) &&
+        data.email is string && (data.email == '' || isValidEmail(data.email)) &&
         validStringLength('guardianName', 0, 120) &&
         validStringLength('guardianPhone', 0, 40) &&
         validStringLength('dateOfBirth', 0, 40) &&
@@ -381,6 +442,17 @@ service cloud.firestore {
         validStringLength('enrollmentDate', 1, 40) &&
         validStringLength('notes', 0, 1000) &&
         data.status in ['active', 'inactive'];
+    }
+
+    function isValidParentLink(data, linkId) {
+      return hasRequiredFields(['id', 'tenantId', 'phone', 'parentUid', 'parentName', 'createdAt']) &&
+        hasOnlyAllowedFields(['id', 'tenantId', 'phone', 'parentUid', 'parentName', 'createdAt']) &&
+        data.id is string && data.id == linkId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('phone', 1, 40) &&
+        validStringLength('parentUid', 1, 128) &&
+        validStringLength('parentName', 1, 120) &&
+        isValidTimestampOrDateString(data.createdAt);
     }
 
     function isValidAttendanceRecord(data, recordId) {
@@ -612,6 +684,10 @@ service cloud.firestore {
           (
             isInstitutionAdmin(tenantId) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan'])
+          ) ||
+          (
+            isStaff(tenantId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aggregateStats'])
           )
         );
 
@@ -621,23 +697,24 @@ service cloud.firestore {
     // 2. Users
     match /users/{uid} {
       allow read: if isOwner(uid) ||
-        isSuperAdmin() ||
+        (isSuperAdmin() && resource.data.role in ['super_admin', 'institution_admin']) ||
         isStaff(resource.data.tenantId);
 
       allow create: if isValidUser(request.resource.data, uid) && (
         isSuperAdmin() ||
         (
           isInstitutionAdmin(request.resource.data.tenantId) &&
-          request.resource.data.role in ['teacher', 'student']
+          request.resource.data.role in ['teacher', 'parent', 'student']
         ) ||
         (
           isTeacher(request.resource.data.tenantId) &&
-          request.resource.data.role == 'student'
+          request.resource.data.role in ['parent', 'student']
         ) ||
         (
           isOwner(uid) &&
           !exists(userDocPath(uid)) &&
           request.resource.data.role == 'institution_admin' &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'active') &&
           exists(/databases/$(database)/documents/tenants/$(request.resource.data.tenantId)) &&
           'email' in request.auth.token &&
           request.auth.token.email != null &&
@@ -648,74 +725,107 @@ service cloud.firestore {
       allow update: if isValidUser(request.resource.data, uid) && (
         (
           isSuperAdmin() &&
+          resource.data.role in ['super_admin', 'institution_admin'] &&
           areImmutableFieldsUnchanged(['uid', 'createdAt'])
         ) ||
         (
-          isStaff(resource.data.tenantId) &&
-          resource.data.role == 'student' &&
+          isInstitutionAdmin(resource.data.tenantId) &&
+          resource.data.role in ['teacher', 'parent', 'student'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'status', 'phone'])
+        ) ||
+        (
+          isTeacher(resource.data.tenantId) &&
+          resource.data.role in ['parent', 'student'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         )
       );
 
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin() && resource.data.role in ['super_admin', 'institution_admin'];
     }
 
     // 3. Classes
     match /classes/{classId} {
-      allow read: if isSuperAdmin() || isSameTenant(resource.data.tenantId);
+      allow read: if isSameTenant(resource.data.tenantId);
 
-      allow create: if isValidClass(request.resource.data, classId) && (
-        isSuperAdmin() ||
-        isStaff(request.resource.data.tenantId)
-      );
+      allow create: if isValidClass(request.resource.data, classId) &&
+        isStaff(request.resource.data.tenantId);
 
       allow update: if isValidClass(request.resource.data, classId) &&
-        areImmutableFieldsUnchanged(['id', 'tenantId', 'createdAt']) && (
-          isSuperAdmin() ||
-          isStaff(resource.data.tenantId)
-        );
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'createdAt']) &&
+        isStaff(resource.data.tenantId);
 
-      allow delete: if isSuperAdmin() || isStaff(resource.data.tenantId);
+      allow delete: if isStaff(resource.data.tenantId);
     }
 
     // 4. Student Profiles
     match /student_profiles/{profileId} {
-      allow read: if isSuperAdmin() ||
-        isStaff(resource.data.tenantId) ||
-        (isOwner(resource.data.userId) && isSameTenant(resource.data.tenantId));
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        (
+          isParent(resource.data.tenantId) &&
+          'parentUid' in resource.data &&
+          resource.data.parentUid == request.auth.uid
+        ) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.userId == request.auth.uid
+        );
 
       allow create: if isValidStudentProfile(request.resource.data, profileId) && (
-        isSuperAdmin() ||
-        isStaff(request.resource.data.tenantId)
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
       );
 
       allow update: if isValidStudentProfile(request.resource.data, profileId) &&
         areImmutableFieldsUnchanged(['id', 'tenantId', 'userId', 'enrollmentDate']) && (
-          isSuperAdmin() ||
-          isStaff(resource.data.tenantId)
+          isInstitutionAdmin(resource.data.tenantId) ||
+          (
+            isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) &&
+            isAssignedTeacherOfClass(resource.data.tenantId, request.resource.data.classId)
+          )
         );
 
-      allow delete: if isSuperAdmin();
+      allow delete: if false;
     }
 
     // 5. Attendance Records
     match /attendance_records/{recordId} {
-      allow read: if isSuperAdmin() ||
-        isStaff(resource.data.tenantId) ||
-        (isOwner(resource.data.studentId) && isSameTenant(resource.data.tenantId));
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.studentId == request.auth.uid
+        );
 
       allow create: if isValidAttendanceRecord(request.resource.data, recordId) && (
-        isSuperAdmin() ||
-        isStaff(request.resource.data.tenantId)
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
       );
 
       allow update: if isValidAttendanceRecord(request.resource.data, recordId) &&
         areImmutableFieldsUnchanged(['id', 'tenantId', 'classId', 'studentId', 'date']) && (
-          isSuperAdmin() ||
-          isStaff(resource.data.tenantId)
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
         );
 
-      allow delete: if isSuperAdmin();
+      allow delete: if false;
+    }
+
+    // 5b. Parent Links
+    match /parent_links/{linkId} {
+      allow read: if isStaff(resource.data.tenantId);
+
+      allow create: if isValidParentLink(request.resource.data, linkId) &&
+        isStaff(request.resource.data.tenantId);
+
+      allow update: if isValidParentLink(request.resource.data, linkId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'phone', 'parentUid', 'createdAt']) &&
+        isStaff(resource.data.tenantId);
+
+      allow delete: if false;
     }
 
     // 6. Fee Settings
@@ -771,6 +881,7 @@ service cloud.firestore {
     match /fee_records/{recordId} {
       allow read: if isInstitutionAdmin(resource.data.tenantId) ||
         isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
         (isSameTenant(resource.data.tenantId) && resource.data.studentId == request.auth.uid);
 
       allow create: if isValidFeeRecord(request.resource.data, recordId) &&
@@ -795,6 +906,7 @@ service cloud.firestore {
     match /fee_payments/{paymentId} {
       allow read: if isInstitutionAdmin(resource.data.tenantId) ||
         isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
         (isSameTenant(resource.data.tenantId) && resource.data.studentId == request.auth.uid);
 
       allow create: if isValidFeePayment(request.resource.data, paymentId) && (

@@ -38,6 +38,11 @@ export default function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
           setChecking(false);
           return;
         }
+        if (loaded.user.status === "suspended") {
+          router.replace("/login");
+          setChecking(false);
+          return;
+        }
         if (loaded.user.role !== "super_admin" && loaded.tenant.status === "suspended") {
           router.replace("/login");
           setChecking(false);

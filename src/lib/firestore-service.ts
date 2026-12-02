@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
@@ -8,6 +9,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   query,
   setDoc,
   updateDoc,
@@ -15,8 +17,18 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { firebaseAuth, firestoreDb, getSecondaryAuth } from "@/lib/firebase";
+import {
+  buildParentAuthEmail,
+  isValidParentPin,
+  normalizeParentMobile,
+} from "@/lib/parent-auth";
 
-export type UserRole = "super_admin" | "institution_admin" | "teacher" | "student";
+export type UserRole =
+  | "super_admin"
+  | "institution_admin"
+  | "teacher"
+  | "parent"
+  | "student";
 export type AttendanceStatus = "present" | "absent" | "late" | "excused";
 
 export interface AppUser {
@@ -24,7 +36,9 @@ export interface AppUser {
   tenantId: string;
   name: string;
   email: string;
+  phone?: string;
   role: UserRole;
+  status: "active" | "suspended";
   createdAt: string;
 }
 
@@ -35,6 +49,11 @@ export interface TenantDoc {
   plan: "starter" | "pro" | "enterprise";
   status: "active" | "suspended";
   adminEmail: string;
+  aggregateStats?: {
+    studentCount: number;
+    teacherCount: number;
+    classCount: number;
+  };
   createdAt: string;
 }
 
@@ -53,6 +72,7 @@ export interface StudentProfileDoc {
   id: string;
   tenantId: string;
   userId: string;
+  parentUid: string;
   classId: string;
   className?: string;
   rollNumber: string;
@@ -70,6 +90,15 @@ export interface StudentProfileDoc {
   lateDays?: number;
   absentDays?: number;
   excusedDays?: number;
+}
+
+export interface ParentLinkDoc {
+  id: string;
+  tenantId: string;
+  phone: string;
+  parentUid: string;
+  parentName: string;
+  createdAt: string;
 }
 
 export interface AttendanceRecordDoc {
@@ -99,6 +128,7 @@ export function getRoleDashboardPath(role: UserRole): string {
       return "/dashboard/admin";
     case "teacher":
       return "/dashboard/teacher";
+    case "parent":
     case "student":
       return "/dashboard/student";
   }
@@ -115,7 +145,11 @@ function slugify(text: string): string {
 export async function loadSessionForUid(uid: string): Promise<ActiveSession | null> {
   const userSnap = await getDoc(doc(firestoreDb, "users", uid));
   if (!userSnap.exists()) return null;
-  const user = userSnap.data() as AppUser;
+  const userData = userSnap.data() as AppUser;
+  const user: AppUser = {
+    ...userData,
+    status: userData.status || "active",
+  };
 
   const tenantSnap = await getDoc(doc(firestoreDb, "tenants", user.tenantId));
   if (!tenantSnap.exists()) return null;
@@ -138,6 +172,10 @@ export async function signInWithFirebase(
     await signOut(firebaseAuth);
     throw new Error("User profile not found in Firestore. Please contact your administrator.");
   }
+  if (session.user.status === "suspended") {
+    await signOut(firebaseAuth);
+    throw new Error("Your user account has been suspended. Contact your administrator.");
+  }
   if (session.user.role !== "super_admin" && session.tenant.status === "suspended") {
     await signOut(firebaseAuth);
     throw new Error("This institution workspace is currently suspended.");
@@ -146,6 +184,25 @@ export async function signInWithFirebase(
     session,
     redirectTo: getRoleDashboardPath(session.user.role),
   };
+}
+
+export async function signInParentWithPin(params: {
+  institutionCode: string;
+  mobile: string;
+  pin: string;
+}): Promise<{ session: ActiveSession; redirectTo: string }> {
+  if (!isValidParentPin(params.pin)) {
+    throw new Error("Please enter your 6-digit numeric PIN.");
+  }
+  const syntheticEmail = buildParentAuthEmail(params.institutionCode, params.mobile);
+  if (!syntheticEmail) {
+    throw new Error("Please enter a valid Institution Code and mobile number.");
+  }
+  return signInWithFirebase(syntheticEmail, params.pin.trim());
+}
+
+export async function sendFirebasePasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(firebaseAuth, email.trim().toLowerCase());
 }
 
 export async function signUpInstitutionWorkspace(params: {
@@ -174,6 +231,7 @@ export async function signUpInstitutionWorkspace(params: {
     plan: params.plan,
     status: "active",
     adminEmail: email,
+    aggregateStats: { studentCount: 0, teacherCount: 0, classCount: 1 },
     createdAt: now,
   };
 
@@ -183,6 +241,7 @@ export async function signUpInstitutionWorkspace(params: {
     name: params.name.trim(),
     email,
     role: "institution_admin",
+    status: "active",
     createdAt: now,
   };
 
@@ -263,44 +322,75 @@ export async function createClass(
     createdAt: new Date().toISOString(),
   };
   await setDoc(ref, cls);
+  await updateDoc(doc(firestoreDb, "tenants", tenantId), {
+    "aggregateStats.classCount": increment(1),
+  }).catch(() => {});
   return cls;
 }
 
 export async function fetchStudents(
   tenantId: string,
-  filters?: { classId?: string; search?: string }
+  filters?: { classId?: string; search?: string; assignedClassIds?: string[] }
 ): Promise<StudentProfileDoc[]> {
-  const [studentsSnap, classesSnap, attendanceSnap] = await Promise.all([
-    getDocs(
-      query(collection(firestoreDb, "student_profiles"), where("tenantId", "==", tenantId))
-    ),
-    getDocs(query(collection(firestoreDb, "classes"), where("tenantId", "==", tenantId))),
-    getDocs(
-      query(collection(firestoreDb, "attendance_records"), where("tenantId", "==", tenantId))
-    ),
-  ]);
-
+  const classesSnap = await getDocs(
+    query(collection(firestoreDb, "classes"), where("tenantId", "==", tenantId))
+  );
   const classMap: Record<string, string> = {};
   classesSnap.forEach((d) => {
     const c = d.data() as ClassDoc;
     classMap[c.id] = c.name;
   });
 
+  let studentDocs: StudentProfileDoc[] = [];
+  let attendanceDocs: AttendanceRecordDoc[] = [];
+
+  if (filters?.assignedClassIds) {
+    for (const cId of filters.assignedClassIds) {
+      const [sSnap, aSnap] = await Promise.all([
+        getDocs(
+          query(
+            collection(firestoreDb, "student_profiles"),
+            where("tenantId", "==", tenantId),
+            where("classId", "==", cId)
+          )
+        ),
+        getDocs(
+          query(
+            collection(firestoreDb, "attendance_records"),
+            where("tenantId", "==", tenantId),
+            where("classId", "==", cId)
+          )
+        ),
+      ]);
+      sSnap.forEach((d) => studentDocs.push(d.data() as StudentProfileDoc));
+      aSnap.forEach((d) => attendanceDocs.push(d.data() as AttendanceRecordDoc));
+    }
+  } else {
+    const [sSnap, aSnap] = await Promise.all([
+      getDocs(
+        query(collection(firestoreDb, "student_profiles"), where("tenantId", "==", tenantId))
+      ),
+      getDocs(
+        query(collection(firestoreDb, "attendance_records"), where("tenantId", "==", tenantId))
+      ),
+    ]);
+    studentDocs = sSnap.docs.map((d) => d.data() as StudentProfileDoc);
+    attendanceDocs = aSnap.docs.map((d) => d.data() as AttendanceRecordDoc);
+  }
+
   const statsMap: Record<
     string,
     { total: number; present: number; late: number; absent: number; excused: number }
   > = {};
-  attendanceSnap.forEach((d) => {
-    const r = d.data() as AttendanceRecordDoc;
+  for (const r of attendanceDocs) {
     if (!statsMap[r.studentId]) {
       statsMap[r.studentId] = { total: 0, present: 0, late: 0, absent: 0, excused: 0 };
     }
     statsMap[r.studentId].total++;
     statsMap[r.studentId][r.status]++;
-  });
+  }
 
-  let list = studentsSnap.docs.map((d) => {
-    const s = d.data() as StudentProfileDoc;
+  let list = studentDocs.map((s) => {
     const st = statsMap[s.id] || { total: 0, present: 0, late: 0, absent: 0, excused: 0 };
     return {
       ...s,
@@ -322,7 +412,7 @@ export async function fetchStudents(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.rollNumber.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q)
+        s.guardianPhone.toLowerCase().includes(q)
     );
   }
 
@@ -331,41 +421,81 @@ export async function fetchStudents(
 
 export async function createStudent(
   tenantId: string,
+  tenantSlug: string,
   params: {
     name: string;
-    email: string;
-    password?: string;
+    email?: string;
     rollNumber: string;
     classId: string;
     guardianName: string;
     guardianPhone: string;
+    parentPin?: string;
     dateOfBirth: string;
     address: string;
     notes: string;
   }
-): Promise<StudentProfileDoc> {
-  const email = params.email.trim().toLowerCase();
-  const password = params.password?.trim() || "student123";
-  const uid = await provisionAuthAccount(email, password);
+): Promise<{ profile: StudentProfileDoc; parentCreated: boolean }> {
+  const normalizedPhone = normalizeParentMobile(params.guardianPhone);
   const now = new Date().toISOString();
+  let parentUid = "";
+  let parentCreated = false;
 
-  const userDoc: AppUser = {
-    uid,
-    tenantId,
-    name: params.name.trim(),
-    email,
-    role: "student",
-    createdAt: now,
-  };
+  if (normalizedPhone) {
+    const linkId = `${tenantId}_${normalizedPhone}`;
+    const linkRef = doc(firestoreDb, "parent_links", linkId);
+    const existingLink = await getDoc(linkRef);
 
+    if (existingLink.exists()) {
+      parentUid = (existingLink.data() as ParentLinkDoc).parentUid;
+    } else {
+      const pin = (params.parentPin || "").trim();
+      if (!isValidParentPin(pin)) {
+        throw new Error(
+          "Please set a 6-digit numeric Parent PIN for this new guardian mobile number."
+        );
+      }
+      const syntheticEmail = buildParentAuthEmail(tenantSlug, normalizedPhone);
+      if (!syntheticEmail) {
+        throw new Error("Invalid guardian mobile number.");
+      }
+
+      parentUid = await provisionAuthAccount(syntheticEmail, pin);
+      parentCreated = true;
+
+      const parentUser: AppUser = {
+        uid: parentUid,
+        tenantId,
+        name: params.guardianName.trim() || "Parent / Guardian",
+        email: syntheticEmail,
+        phone: normalizedPhone,
+        role: "parent",
+        status: "active",
+        createdAt: now,
+      };
+      const parentLink: ParentLinkDoc = {
+        id: linkId,
+        tenantId,
+        phone: normalizedPhone,
+        parentUid,
+        parentName: params.guardianName.trim() || "Parent / Guardian",
+        createdAt: now,
+      };
+
+      await setDoc(doc(firestoreDb, "users", parentUid), parentUser);
+      await setDoc(linkRef, parentLink);
+    }
+  }
+
+  const profileRef = doc(collection(firestoreDb, "student_profiles"));
   const profile: StudentProfileDoc = {
-    id: uid,
+    id: profileRef.id,
     tenantId,
-    userId: uid,
+    userId: "",
+    parentUid,
     classId: params.classId || "",
     rollNumber: params.rollNumber.trim(),
     name: params.name.trim(),
-    email,
+    email: (params.email || "").trim().toLowerCase(),
     guardianName: params.guardianName.trim(),
     guardianPhone: params.guardianPhone.trim(),
     dateOfBirth: params.dateOfBirth.trim(),
@@ -375,9 +505,12 @@ export async function createStudent(
     status: "active",
   };
 
-  await setDoc(doc(firestoreDb, "users", uid), userDoc);
-  await setDoc(doc(firestoreDb, "student_profiles", uid), profile);
-  return profile;
+  await setDoc(profileRef, profile);
+  await updateDoc(doc(firestoreDb, "tenants", tenantId), {
+    "aggregateStats.studentCount": increment(1),
+  }).catch(() => {});
+
+  return { profile, parentCreated };
 }
 
 export async function fetchStudentAttendanceHistory(
@@ -401,9 +534,6 @@ export async function updateStudentProfile(
   patch: Partial<StudentProfileDoc>
 ) {
   await updateDoc(doc(firestoreDb, "student_profiles", studentId), patch);
-  if (patch.name) {
-    await updateDoc(doc(firestoreDb, "users", studentId), { name: patch.name });
-  }
 }
 
 export async function fetchAttendanceRoster(
@@ -496,37 +626,72 @@ export async function saveAttendanceRoster(params: {
   return params.entries.length;
 }
 
-export async function fetchMyStudentPortal(tenantId: string, uid: string) {
-  const profileSnap = await getDoc(doc(firestoreDb, "student_profiles", uid));
-  if (!profileSnap.exists()) return null;
-  const profile = profileSnap.data() as StudentProfileDoc;
+export interface ChildPortalData {
+  profile: StudentProfileDoc;
+  classInfo: ClassDoc | null;
+  summary: {
+    total: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    attendanceRate: number;
+  };
+  records: AttendanceRecordDoc[];
+}
 
-  let classInfo: ClassDoc | null = null;
-  if (profile.classId) {
-    const classSnap = await getDoc(doc(firestoreDb, "classes", profile.classId));
-    if (classSnap.exists()) {
-      classInfo = classSnap.data() as ClassDoc;
+export async function fetchParentChildrenPortal(
+  tenantId: string,
+  uid: string,
+  role: UserRole
+): Promise<ChildPortalData[]> {
+  let profiles: StudentProfileDoc[] = [];
+
+  if (role === "parent") {
+    const snap = await getDocs(
+      query(
+        collection(firestoreDb, "student_profiles"),
+        where("tenantId", "==", tenantId),
+        where("parentUid", "==", uid)
+      )
+    );
+    profiles = snap.docs.map((d) => d.data() as StudentProfileDoc);
+  } else {
+    const profileSnap = await getDoc(doc(firestoreDb, "student_profiles", uid));
+    if (profileSnap.exists()) {
+      profiles = [profileSnap.data() as StudentProfileDoc];
     }
   }
 
-  const records = await fetchStudentAttendanceHistory(tenantId, uid);
-  const summary = {
-    total: records.length,
-    present: records.filter((r) => r.status === "present").length,
-    late: records.filter((r) => r.status === "late").length,
-    absent: records.filter((r) => r.status === "absent").length,
-    excused: records.filter((r) => r.status === "excused").length,
-    attendanceRate:
-      records.length > 0
-        ? Math.round(
-            (records.filter((r) => r.status === "present" || r.status === "late").length /
-              records.length) *
-              100
-          )
-        : 100,
-  };
+  const results: ChildPortalData[] = [];
+  for (const profile of profiles) {
+    let classInfo: ClassDoc | null = null;
+    if (profile.classId) {
+      const classSnap = await getDoc(doc(firestoreDb, "classes", profile.classId));
+      if (classSnap.exists()) {
+        classInfo = classSnap.data() as ClassDoc;
+      }
+    }
+    const records = await fetchStudentAttendanceHistory(tenantId, profile.id);
+    const summary = {
+      total: records.length,
+      present: records.filter((r) => r.status === "present").length,
+      late: records.filter((r) => r.status === "late").length,
+      absent: records.filter((r) => r.status === "absent").length,
+      excused: records.filter((r) => r.status === "excused").length,
+      attendanceRate:
+        records.length > 0
+          ? Math.round(
+              (records.filter((r) => r.status === "present" || r.status === "late").length /
+                records.length) *
+                100
+            )
+          : 100,
+    };
+    results.push({ profile, classInfo, summary, records });
+  }
 
-  return { profile, classInfo, summary, records };
+  return results;
 }
 
 export async function fetchInstitutionOverview(tenantId: string) {
@@ -587,9 +752,13 @@ export async function createTeacherAccount(
     name: params.name.trim(),
     email,
     role: "teacher",
+    status: "active",
     createdAt: new Date().toISOString(),
   };
   await setDoc(doc(firestoreDb, "users", uid), teacher);
+  await updateDoc(doc(firestoreDb, "tenants", tenantId), {
+    "aggregateStats.teacherCount": increment(1),
+  }).catch(() => {});
   return teacher;
 }
 
@@ -600,41 +769,29 @@ export async function updateTenantPlan(
   await updateDoc(doc(firestoreDb, "tenants", tenantId), { plan });
 }
 
+/**
+ * Super Admin reads ONLY institution metadata and aggregateStats — never individual
+ * student profiles, teacher profiles, or attendance records.
+ */
 export async function fetchAllTenantsForSuperAdmin() {
-  const [tenantsSnap, studentsSnap, usersSnap, classesSnap, attendanceSnap] =
-    await Promise.all([
-      getDocs(collection(firestoreDb, "tenants")),
-      getDocs(collection(firestoreDb, "student_profiles")),
-      getDocs(collection(firestoreDb, "users")),
-      getDocs(collection(firestoreDb, "classes")),
-      getDocs(collection(firestoreDb, "attendance_records")),
-    ]);
+  const tenantsSnap = await getDocs(collection(firestoreDb, "tenants"));
 
   const tenants = tenantsSnap.docs
     .map((d) => d.data() as TenantDoc)
     .filter((t) => t.slug !== "attendflow-hq")
     .map((t) => ({
       ...t,
-      studentCount: studentsSnap.docs.filter(
-        (d) => (d.data() as StudentProfileDoc).tenantId === t.id
-      ).length,
-      teacherCount: usersSnap.docs.filter((d) => {
-        const u = d.data() as AppUser;
-        return u.tenantId === t.id && u.role === "teacher";
-      }).length,
-      classCount: classesSnap.docs.filter(
-        (d) => (d.data() as ClassDoc).tenantId === t.id
-      ).length,
-      attendanceCount: attendanceSnap.docs.filter(
-        (d) => (d.data() as AttendanceRecordDoc).tenantId === t.id
-      ).length,
+      studentCount: t.aggregateStats?.studentCount ?? 0,
+      teacherCount: t.aggregateStats?.teacherCount ?? 0,
+      classCount: t.aggregateStats?.classCount ?? 0,
+      attendanceCount: 0,
     }));
 
   const summary = {
     totalTenants: tenants.length,
     activeTenants: tenants.filter((t) => t.status === "active").length,
     totalStudents: tenants.reduce((acc, t) => acc + t.studentCount, 0),
-    totalAttendance: tenants.reduce((acc, t) => acc + t.attendanceCount, 0),
+    totalAttendance: 0,
   };
 
   return { tenants, summary };
@@ -668,6 +825,7 @@ export async function provisionTenantBySuperAdmin(params: {
     plan: params.plan,
     status: "active",
     adminEmail: email,
+    aggregateStats: { studentCount: 0, teacherCount: 0, classCount: 1 },
     createdAt: now,
   };
 
@@ -677,6 +835,7 @@ export async function provisionTenantBySuperAdmin(params: {
     name: params.adminName.trim(),
     email,
     role: "institution_admin",
+    status: "active",
     createdAt: now,
   };
 

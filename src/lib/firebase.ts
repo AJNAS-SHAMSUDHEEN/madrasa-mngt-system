@@ -18,29 +18,38 @@ import { getAppEnvironment } from "@/lib/env";
 export const APP_ENVIRONMENT = getAppEnvironment();
 
 const firebaseConfig = {
-  apiKey:
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
-    "AIzaSyCi8L9OReVSErTQE9gEKKqLQqukqnfYV-s",
-  authDomain:
-    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-    "madrasa-mngt.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "madrasa-mngt",
-  storageBucket:
-    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-    "madrasa-mngt.firebasestorage.app",
-  messagingSenderId:
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "94574006419",
-  appId:
-    process.env.NEXT_PUBLIC_FIREBASE_APP_ID ||
-    "1:94574006419:web:928a6a1e836d91e6e13d66",
-  measurementId:
-    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-P3TTE3BZF5",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "",
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "",
 };
 
-export const firebaseApp: FirebaseApp = getApps().some((a) => a.name === "[DEFAULT]")
-  ? getApp("[DEFAULT]")
-  : initializeApp(firebaseConfig);
+function getSafeApp(): FirebaseApp {
+  const existing = getApps().find((a) => a.name === "[DEFAULT]");
+  if (existing) return getApp("[DEFAULT]");
 
+  if (typeof window !== "undefined" && !firebaseConfig.apiKey) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_FIREBASE_* environment variables. Configure .env.local or Vercel Environment Variables."
+    );
+  }
+
+  return initializeApp(
+    firebaseConfig.apiKey
+      ? firebaseConfig
+      : {
+          apiKey: "build-placeholder",
+          authDomain: "localhost",
+          projectId: "build-placeholder",
+          appId: "1:000000000000:web:0000000000000000000000",
+        }
+  );
+}
+
+export const firebaseApp: FirebaseApp = getSafeApp();
 export const firebaseAuth: Auth = getAuth(firebaseApp);
 
 if (typeof window !== "undefined") {
@@ -74,7 +83,7 @@ export function getSecondaryAuth(): Auth {
 let analyticsPromise: Promise<Analytics | null> | null = null;
 
 export function getFirebaseAnalytics(): Promise<Analytics | null> {
-  if (typeof window === "undefined") {
+  if (typeof window === "undefined" || !firebaseConfig.measurementId) {
     return Promise.resolve(null);
   }
   if (!analyticsPromise) {

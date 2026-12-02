@@ -11,6 +11,7 @@ import {
   BookOpen,
   Loader2,
   Save,
+  KeyRound,
 } from "lucide-react";
 import {
   AttendanceRecordDoc,
@@ -21,13 +22,22 @@ import {
   fetchStudents,
   StudentProfileDoc,
   updateStudentProfile,
+  UserRole,
 } from "@/lib/firestore-service";
 
 interface StudentProfilesClientProps {
   tenantId: string;
+  tenantSlug: string;
+  userId: string;
+  userRole: UserRole;
 }
 
-export default function StudentProfilesClient({ tenantId }: StudentProfilesClientProps) {
+export default function StudentProfilesClient({
+  tenantId,
+  tenantSlug,
+  userId,
+  userRole,
+}: StudentProfilesClientProps) {
   const [students, setStudents] = useState<StudentProfileDoc[]>([]);
   const [classes, setClasses] = useState<ClassDoc[]>([]);
   const [search, setSearch] = useState("");
@@ -37,14 +47,14 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
   const [showAddModal, setShowAddModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState("");
+  const [feedback, setFeedback] = useState("");
   const [newStudent, setNewStudent] = useState({
     name: "",
-    email: "",
-    password: "",
     rollNumber: "",
     classId: "",
     guardianName: "",
     guardianPhone: "",
+    parentPin: "",
     dateOfBirth: "",
     address: "",
     notes: "",
@@ -68,44 +78,58 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
   const loadStudents = useCallback(async () => {
     setLoading(true);
     try {
+      const allClasses = await fetchClasses(tenantId);
+      const visibleClasses =
+        userRole === "teacher"
+          ? allClasses.filter((c) => c.teacherId === userId)
+          : allClasses;
+      setClasses(visibleClasses);
+      if (visibleClasses.length > 0 && !newStudent.classId) {
+        setNewStudent((prev) => ({ ...prev, classId: visibleClasses[0].id }));
+      }
+
+      const assignedClassIds =
+        userRole === "teacher" ? visibleClasses.map((c) => c.id) : undefined;
+
       const list = await fetchStudents(tenantId, {
         classId: classFilter || undefined,
         search: search.trim() || undefined,
+        assignedClassIds,
       });
       setStudents(list);
     } finally {
       setLoading(false);
     }
-  }, [tenantId, classFilter, search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId, userId, userRole, classFilter, search]);
 
   useEffect(() => {
-    fetchClasses(tenantId).then((list) => {
-      setClasses(list);
-      if (list.length > 0) {
-        setNewStudent((prev) => ({ ...prev, classId: list[0].id }));
-      }
-    });
-  }, [tenantId]);
-
-  useEffect(() => {
-    loadStudents();
+    const timer = setTimeout(() => {
+      void loadStudents();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadStudents]);
 
   async function handleCreateStudent(e: React.FormEvent) {
     e.preventDefault();
     setFormError("");
+    setFeedback("");
     setCreating(true);
     try {
-      await createStudent(tenantId, newStudent);
+      const res = await createStudent(tenantId, tenantSlug, newStudent);
       setShowAddModal(false);
+      setFeedback(
+        res.parentCreated
+          ? `Student "${res.profile.name}" added and Parent Login created (Madrasa Code: ${tenantSlug}).`
+          : `Student "${res.profile.name}" added and linked to existing Parent account.`
+      );
       setNewStudent({
         name: "",
-        email: "",
-        password: "",
         rollNumber: "",
         classId: classes[0]?.id || "",
         guardianName: "",
         guardianPhone: "",
+        parentPin: "",
         dateOfBirth: "",
         address: "",
         notes: "",
@@ -154,17 +178,25 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Student Profiles</h1>
           <p className="text-sm text-slate-600">
-            Manage student details, guardian contacts, and view attendance records in Firestore.
+            Manage students and link guardian mobile numbers for Parent Login (Madrasa Code:{" "}
+            <span className="font-mono font-semibold text-slate-800">{tenantSlug}</span>).
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
+          disabled={userRole === "teacher" && classes.length === 0}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 transition cursor-pointer"
         >
           <UserPlus className="h-4 w-4" />
           Add Student
         </button>
       </div>
+
+      {feedback && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {feedback}
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="sm:col-span-2 relative">
@@ -173,7 +205,7 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by student name, roll number, or email..."
+            placeholder="Search by student name, roll number, or guardian phone..."
             className="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none"
           />
         </div>
@@ -182,7 +214,9 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
           onChange={(e) => setClassFilter(e.target.value)}
           className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
         >
-          <option value="">All Classes</option>
+          <option value="">
+            {userRole === "teacher" ? "All Assigned Classes" : "All Classes"}
+          </option>
           {classes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -221,7 +255,9 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                       </span>
                       <h3 className="font-bold text-slate-900">{s.name}</h3>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">{s.email}</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {s.parentUid ? "Parent Login Linked" : "No Parent Login"}
+                    </p>
                   </div>
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -251,7 +287,7 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                   <span>
                     Guardian: <strong className="text-slate-700">{s.guardianName || "—"}</strong>
                   </span>
-                  <span className="text-emerald-600 font-semibold">View & Edit →</span>
+                  <span className="text-emerald-700 font-semibold">View & Edit →</span>
                 </div>
               </div>
             );
@@ -282,7 +318,7 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Full Name *
+                    Student Full Name *
                   </label>
                   <input
                     type="text"
@@ -309,45 +345,16 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Student Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={newStudent.email}
-                    onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Login Password
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Default: student123"
-                    value={newStudent.password}
-                    onChange={(e) =>
-                      setNewStudent({ ...newStudent, password: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Class / Batch
+                  Class / Batch *
                 </label>
                 <select
+                  required
                   value={newStudent.classId}
                   onChange={(e) => setNewStudent({ ...newStudent, classId: e.target.value })}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Unassigned</option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -356,31 +363,61 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                 </select>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Guardian Name
-                  </label>
-                  <input
-                    type="text"
-                    value={newStudent.guardianName}
-                    onChange={(e) =>
-                      setNewStudent({ ...newStudent, guardianName: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  />
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Parent Login (Mobile + 6-Digit PIN)
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  If this guardian mobile is already registered, this child will automatically
+                  link to the same Parent account.
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Guardian Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newStudent.guardianName}
+                      onChange={(e) =>
+                        setNewStudent({ ...newStudent, guardianName: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Guardian Mobile *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="e.g. 8921202909"
+                      value={newStudent.guardianPhone}
+                      onChange={(e) =>
+                        setNewStudent({ ...newStudent, guardianPhone: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Guardian Phone
+                    6-Digit Parent PIN (required for new parent mobile)
                   </label>
                   <input
                     type="text"
-                    value={newStudent.guardianPhone}
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    placeholder="e.g. 482910"
+                    value={newStudent.parentPin}
                     onChange={(e) =>
-                      setNewStudent({ ...newStudent, guardianPhone: e.target.value })
+                      setNewStudent({ ...newStudent, parentPin: e.target.value })
                     }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono"
                   />
                 </div>
               </div>
@@ -437,7 +474,7 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
                 >
                   {creating && <Loader2 className="h-4 w-4 animate-spin" />}
                   Create Student
@@ -456,7 +493,9 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                 <h2 className="text-lg font-bold text-slate-900">
                   Student Profile — {selectedStudent.name}
                 </h2>
-                <p className="text-xs text-slate-500">{selectedStudent.email}</p>
+                <p className="text-xs text-slate-500">
+                  Roll No: {selectedStudent.rollNumber}
+                </p>
               </div>
               <button
                 onClick={() => setSelectedStudent(null)}
@@ -497,7 +536,6 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                     onChange={(e) => setEditForm({ ...editForm, classId: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                   >
-                    <option value="">Unassigned</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -577,7 +615,7 @@ export default function StudentProfilesClient({ tenantId }: StudentProfilesClien
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
                 >
                   {savingEdit ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

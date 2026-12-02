@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Receipt, Wallet } from "lucide-react";
-import { FeePaymentDoc, FeeRecordDoc, fetchMyStudentFees } from "@/lib/fee-service";
+import {
+  FeePaymentDoc,
+  FeeRecordDoc,
+  fetchMyStudentFees,
+} from "@/lib/fee-service";
+import { fetchParentChildrenPortal, UserRole } from "@/lib/firestore-service";
 import FeeStatusBadge from "@/components/FeeStatusBadge";
 import PaymentReceiptModal from "@/components/PaymentReceiptModal";
 
@@ -10,12 +15,14 @@ interface StudentFeesClientProps {
   tenantId: string;
   tenantName: string;
   uid: string;
+  role: UserRole;
 }
 
 export default function StudentFeesClient({
   tenantId,
   tenantName,
   uid,
+  role,
 }: StudentFeesClientProps) {
   const [records, setRecords] = useState<FeeRecordDoc[]>([]);
   const [payments, setPayments] = useState<FeePaymentDoc[]>([]);
@@ -23,19 +30,36 @@ export default function StudentFeesClient({
   const [receiptTarget, setReceiptTarget] = useState<FeePaymentDoc | null>(null);
 
   useEffect(() => {
-    fetchMyStudentFees(tenantId, uid)
-      .then((res) => {
-        setRecords(res.records);
-        setPayments(res.payments);
-      })
-      .finally(() => setLoading(false));
-  }, [tenantId, uid]);
+    async function load() {
+      try {
+        if (role === "parent") {
+          const children = await fetchParentChildrenPortal(tenantId, uid, role);
+          const allRecs: FeeRecordDoc[] = [];
+          const allPays: FeePaymentDoc[] = [];
+          for (const child of children) {
+            const res = await fetchMyStudentFees(tenantId, child.profile.id);
+            allRecs.push(...res.records);
+            allPays.push(...res.payments);
+          }
+          setRecords(allRecs.sort((a, b) => b.feePeriod.localeCompare(a.feePeriod)));
+          setPayments(allPays.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+        } else {
+          const res = await fetchMyStudentFees(tenantId, uid);
+          setRecords(res.records);
+          setPayments(res.payments);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+    void load();
+  }, [tenantId, uid, role]);
 
   if (loading) {
     return (
       <div className="p-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading your fee records...
+        Loading fee records...
       </div>
     );
   }
@@ -50,9 +74,9 @@ export default function StudentFeesClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Fee Records</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Fee Records</h1>
         <p className="text-sm text-slate-600">
-          View your fee schedules, installments, and payment receipts.
+          View fee schedules, installments, and payment receipts.
         </p>
       </div>
 
@@ -92,7 +116,7 @@ export default function StudentFeesClient({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-bold text-slate-900">
-                    {rec.planName} ({rec.feePeriod})
+                    {rec.studentName} — {rec.planName} ({rec.feePeriod})
                   </h2>
                   <p className="text-xs text-slate-500">
                     Due Date: {rec.dueDate} • Total: ₹{rec.totalPayable} • Paid: ₹
@@ -140,7 +164,8 @@ export default function StudentFeesClient({
               >
                 <div>
                   <div className="font-semibold text-slate-900">
-                    ₹{p.amount.toLocaleString("en-IN")} — {p.planName} ({p.feePeriod})
+                    {p.studentName} — ₹{p.amount.toLocaleString("en-IN")} ({p.planName}{" "}
+                    {p.feePeriod})
                   </div>
                   <div className="text-slate-500">
                     {p.paymentDate} • {p.receiptNumber} • {p.method}

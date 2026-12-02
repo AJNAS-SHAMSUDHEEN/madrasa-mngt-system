@@ -17,6 +17,7 @@ import {
   fetchAttendanceRoster,
   fetchClasses,
   saveAttendanceRoster,
+  UserRole,
 } from "@/lib/firestore-service";
 
 interface RosterStudent {
@@ -64,12 +65,14 @@ interface TeacherAttendanceClientProps {
   tenantId: string;
   userId: string;
   userName: string;
+  userRole: UserRole;
 }
 
 export default function TeacherAttendanceClient({
   tenantId,
   userId,
   userName,
+  userRole,
 }: TeacherAttendanceClientProps) {
   const [classes, setClasses] = useState<ClassDoc[]>([]);
   const [selectedClassId, setSelectedClassId] = useState("");
@@ -82,7 +85,9 @@ export default function TeacherAttendanceClient({
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetchClasses(tenantId).then((list) => {
+    fetchClasses(tenantId).then((all) => {
+      const list =
+        userRole === "teacher" ? all.filter((c) => c.teacherId === userId) : all;
       setClasses(list);
       if (list.length > 0) {
         setSelectedClassId(list[0].id);
@@ -90,7 +95,7 @@ export default function TeacherAttendanceClient({
         setLoading(false);
       }
     });
-  }, [tenantId]);
+  }, [tenantId, userId, userRole]);
 
   const loadRoster = useCallback(
     async (classId: string, targetDate: string) => {

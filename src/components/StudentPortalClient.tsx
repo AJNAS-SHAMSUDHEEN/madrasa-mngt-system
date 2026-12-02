@@ -11,63 +11,59 @@ import {
   Phone,
   MapPin,
   Loader2,
+  Users,
 } from "lucide-react";
 import {
-  AttendanceRecordDoc,
-  ClassDoc,
-  fetchMyStudentPortal,
-  StudentProfileDoc,
+  ChildPortalData,
+  fetchParentChildrenPortal,
+  UserRole,
 } from "@/lib/firestore-service";
 
 interface StudentPortalClientProps {
   tenantId: string;
   uid: string;
+  role: UserRole;
+  userName: string;
 }
 
-export default function StudentPortalClient({ tenantId, uid }: StudentPortalClientProps) {
-  const [profile, setProfile] = useState<StudentProfileDoc | null>(null);
-  const [classInfo, setClassInfo] = useState<ClassDoc | null>(null);
-  const [summary, setSummary] = useState<{
-    total: number;
-    present: number;
-    late: number;
-    absent: number;
-    excused: number;
-    attendanceRate: number;
-  } | null>(null);
-  const [records, setRecords] = useState<AttendanceRecordDoc[]>([]);
+export default function StudentPortalClient({
+  tenantId,
+  uid,
+  role,
+  userName,
+}: StudentPortalClientProps) {
+  const [children, setChildren] = useState<ChildPortalData[]>([]);
+  const [selectedIdx, setSelectedIdx] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchMyStudentPortal(tenantId, uid)
-      .then((data) => {
-        if (data) {
-          setProfile(data.profile);
-          setClassInfo(data.classInfo);
-          setSummary(data.summary);
-          setRecords(data.records);
-        }
+    fetchParentChildrenPortal(tenantId, uid, role)
+      .then((list) => {
+        setChildren(list);
       })
       .finally(() => setLoading(false));
-  }, [tenantId, uid]);
+  }, [tenantId, uid, role]);
 
   if (loading) {
     return (
       <div className="p-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading your attendance records...
+        Loading records...
       </div>
     );
   }
 
-  if (!profile || !summary) {
+  if (children.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        Student profile not found. Please contact your teacher or administrator.
+        No linked student profiles found. Please contact your Madrasa teacher or administrator.
       </div>
     );
   }
+
+  const current = children[selectedIdx] || children[0];
+  const { profile, classInfo, summary, records } = current;
 
   const filteredRecords =
     statusFilter === "all"
@@ -76,14 +72,45 @@ export default function StudentPortalClient({ tenantId, uid }: StudentPortalClie
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Assalamu Alaikum, {profile.name}
-        </h1>
-        <p className="text-sm text-slate-600">
-          View your student profile and personal attendance records.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Assalamu Alaikum, {userName}
+          </h1>
+          <p className="text-sm text-slate-600">
+            {children.length > 1
+              ? "Select a child below to view their attendance and profile."
+              : "View student profile and attendance records."}
+          </p>
+        </div>
       </div>
+
+      {/* Multi-Child Switcher for Parents */}
+      {children.length > 1 && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 mr-1">
+            <Users className="h-4 w-4" />
+            Children ({children.length}):
+          </span>
+          {children.map((child, idx) => (
+            <button
+              key={child.profile.id}
+              type="button"
+              onClick={() => {
+                setSelectedIdx(idx);
+                setStatusFilter("all");
+              }}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                selectedIdx === idx
+                  ? "bg-emerald-700 text-white shadow-sm"
+                  : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
+              }`}
+            >
+              {child.profile.name} ({child.profile.rollNumber})
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
@@ -141,7 +168,7 @@ export default function StudentPortalClient({ tenantId, uid }: StudentPortalClie
               <User className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Student Profile</h2>
+              <h2 className="text-base font-bold text-slate-900">{profile.name}</h2>
               <p className="text-xs text-slate-500">Roll No: {profile.rollNumber}</p>
             </div>
           </div>
@@ -182,18 +209,13 @@ export default function StudentPortalClient({ tenantId, uid }: StudentPortalClie
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">Email</div>
-            <div className="font-medium text-slate-900 mt-0.5">{profile.email}</div>
-          </div>
-
-          <div>
             <div className="text-xs text-slate-500">Date of Birth</div>
             <div className="font-medium text-slate-900 mt-0.5">
               {profile.dateOfBirth || "—"}
             </div>
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <div className="text-xs text-slate-500">Address</div>
             <div className="font-medium text-slate-900 flex items-center gap-1 mt-0.5">
               <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -205,7 +227,9 @@ export default function StudentPortalClient({ tenantId, uid }: StudentPortalClie
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-base font-bold text-slate-900">Attendance Records</h2>
+          <h2 className="text-base font-bold text-slate-900">
+            Attendance Records — {profile.name}
+          </h2>
           <div className="flex flex-wrap gap-1.5">
             {["all", "present", "late", "absent", "excused"].map((status) => (
               <button
@@ -213,7 +237,7 @@ export default function StudentPortalClient({ tenantId, uid }: StudentPortalClie
                 onClick={() => setStatusFilter(status)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition cursor-pointer ${
                   statusFilter === status
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-emerald-700 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
