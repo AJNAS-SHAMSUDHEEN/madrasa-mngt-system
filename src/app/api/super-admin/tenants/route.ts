@@ -31,7 +31,7 @@ export async function GET() {
               (SELECT COUNT(*) FROM attendance_records ar WHERE ar.tenant_id = t.id) as attendance_count,
               (SELECT u.email FROM users u WHERE u.tenant_id = t.id AND u.role = 'institution_admin' LIMIT 1) as admin_email
        FROM tenants t
-       WHERE t.slug != 'attendflow-hq'
+       WHERE t.slug != 'madrasathi-hq'
        ORDER BY t.created_at DESC`
     )
     .all() as Array<{

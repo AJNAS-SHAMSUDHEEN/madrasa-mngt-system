@@ -778,7 +778,7 @@ export async function fetchAllTenantsForSuperAdmin() {
 
   const tenants = tenantsSnap.docs
     .map((d) => d.data() as TenantDoc)
-    .filter((t) => t.slug !== "attendflow-hq")
+    .filter((t) => t.slug !== "madrasathi-hq")
     .map((t) => ({
       ...t,
       studentCount: t.aggregateStats?.studentCount ?? 0,

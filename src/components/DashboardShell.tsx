@@ -120,7 +120,7 @@ export default function DashboardShell({
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
                 <ClipboardCheck className="h-4 w-4" />
               </span>
-              Madrasa Mngt
+              Madrasathi
             </Link>
             <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 truncate">

@@ -47,7 +47,7 @@ export default function SignupPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
               <ClipboardCheck className="h-5 w-5" />
             </span>
-            AttendFlow SaaS
+            Madrasathi
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900">
             Create your institution workspace

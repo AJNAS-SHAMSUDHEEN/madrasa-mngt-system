@@ -142,7 +142,7 @@ export default function LoginPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
               <ClipboardCheck className="h-5 w-5" />
             </span>
-            Madrasa Management
+            Madrasathi
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900">Sign in to your workspace</h1>
           <p className="mt-1 text-sm text-slate-600">

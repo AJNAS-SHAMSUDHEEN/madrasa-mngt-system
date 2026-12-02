@@ -21,8 +21,8 @@ import AppLaunchRedirect from "@/components/AppLaunchRedirect";
 
 const FAQS = [
   {
-    q: "What is Madrasa Management System?",
-    a: "It is a simple online platform built for Madrasas to record daily attendance, organize student and teacher details, and manage classes from any phone or computer.",
+    q: "What is Madrasathi?",
+    a: "Madrasathi is a simple online platform built for Madrasas to record daily attendance, manage student fees, organize student and teacher details, and manage classes from any phone or computer.",
   },
   {
     q: "Can multiple Madrasas use the same platform?",
@@ -374,7 +374,7 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500">
         <div className="mx-auto flex flex-col sm:flex-row max-w-6xl items-center justify-between gap-3 px-6">
-          <span>Madrasa Management System</span>
+          <span>Madrasathi — Madrasa Management Platform</span>
           <span>Phone / WhatsApp: 8921202909</span>
         </div>
       </footer>

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Madrasa Management System",
-    short_name: "Madrasa Mngt",
+    name: "Madrasathi — Madrasa Management",
+    short_name: "Madrasathi",
     description:
       "Simple digital attendance, student profiles, and class administration for Madrasas.",
     start_url: "/",

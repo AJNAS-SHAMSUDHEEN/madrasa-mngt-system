@@ -100,7 +100,7 @@ export default function InstallAppButton({
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 font-bold text-base">
                 <Smartphone className="h-5 w-5 text-emerald-700" />
-                Install Madrasa App
+                Install Madrasathi App
               </div>
               <button
                 type="button"
@@ -137,7 +137,7 @@ export default function InstallAppButton({
                   <li>
                     <strong className="text-slate-900">Chrome / Edge (Desktop):</strong> Click the
                     install icon in the right side of the address bar, or open the browser menu
-                    (⋮) → <strong className="text-slate-900">Install Madrasa Management</strong>.
+                    (⋮) → <strong className="text-slate-900">Install Madrasathi</strong>.
                   </li>
                   <li>
                     <strong className="text-slate-900">Android Chrome:</strong> Tap the menu (⋮) →{" "}

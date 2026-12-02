@@ -7,13 +7,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Madrasa Management System — Multi-Institution SaaS Platform",
+  title: "Madrasathi — Multi-Institution Madrasa Management SaaS",
   description:
-    "Dedicated multi-institution SaaS platform for Madrasa administration. Simplify daily attendance, student profiles, class organization, and role-based institutional coordination.",
+    "Madrasathi is a dedicated multi-institution SaaS platform for Madrasa administration. Simplify daily attendance, fee management, student profiles, and parent access.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Madrasa Mngt",
+    title: "Madrasathi",
   },
 };
 

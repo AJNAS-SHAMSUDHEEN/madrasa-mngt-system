@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "attendflow.db");
+const DB_PATH = path.join(DATA_DIR, "madrasathi.db");
 
 declare global {
   var __attendanceDb: DatabaseSync | undefined;
@@ -120,11 +120,11 @@ function seedDemoData(db: DatabaseSync) {
   // Platform tenant for Super Admin
   db.prepare(
     "INSERT INTO tenants (id, name, slug, plan, status) VALUES (?, ?, ?, ?, 'active')"
-  ).run(platformTenantId, "AttendFlow Platform HQ", "attendflow-hq", "enterprise");
+  ).run(platformTenantId, "Madrasathi Platform HQ", "madrasathi-hq", "enterprise");
 
   db.prepare(
     "INSERT INTO users (id, tenant_id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?, 'super_admin')"
-  ).run(superAdminId, platformTenantId, "Platform Super Admin", "superadmin@attendflow.saas", demoHash);
+  ).run(superAdminId, platformTenantId, "Platform Super Admin", "superadmin@madrasathi.saas", demoHash);
 
   // Institution 1: Al-Noor Academy
   db.prepare(

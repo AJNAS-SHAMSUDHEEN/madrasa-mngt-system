@@ -43,7 +43,7 @@ export default function PublicNavbar() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm shrink-0">
             <ClipboardCheck className="h-5 w-5" />
           </span>
-          <span>Madrasa Management</span>
+          <span>Madrasathi</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
