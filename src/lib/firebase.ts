@@ -13,6 +13,9 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from "firebase/firestore";
+import { getAppEnvironment } from "@/lib/env";
+
+export const APP_ENVIRONMENT = getAppEnvironment();
 
 const firebaseConfig = {
   apiKey:
