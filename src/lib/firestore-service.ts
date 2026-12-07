@@ -280,31 +280,35 @@ async function provisionAuthAccount(email: string, password: string): Promise<st
 }
 
 export async function fetchClasses(tenantId: string): Promise<ClassDoc[]> {
-  const [classSnap, studentSnap] = await Promise.all([
-    getDocs(query(collection(firestoreDb, "classes"), where("tenantId", "==", tenantId))),
-    getDocs(
-      query(
-        collection(firestoreDb, "student_profiles"),
-        where("tenantId", "==", tenantId),
-        where("status", "==", "active")
-      )
-    ),
-  ]);
+  const classSnap = await getDocs(
+    query(collection(firestoreDb, "classes"), where("tenantId", "==", tenantId))
+  );
 
   const counts: Record<string, number> = {};
-  studentSnap.forEach((d) => {
-    const data = d.data() as StudentProfileDoc;
-    if (data.classId) {
-      counts[data.classId] = (counts[data.classId] || 0) + 1;
-    }
-  });
+  try {
+    const studentSnap = await getDocs(
+      query(
+        collection(firestoreDb, "student_profiles"),
+        where("tenantId", "==", tenantId)
+      )
+    );
+    studentSnap.forEach((d) => {
+      const data = d.data() as StudentProfileDoc;
+      if (data.classId && data.status === "active") {
+        counts[data.classId] = (counts[data.classId] || 0) + 1;
+      }
+    });
+  } catch {
+    // Teachers or unindexed projects may not read all tenant student_profiles;
+    // still return the classes list cleanly.
+  }
 
   return classSnap.docs
     .map((d) => {
       const c = d.data() as ClassDoc;
       return { ...c, studentCount: counts[c.id] || 0 };
     })
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
 }
 
 export async function createClass(
@@ -703,8 +707,7 @@ export async function fetchInstitutionOverview(tenantId: string) {
       getDocs(
         query(
           collection(firestoreDb, "student_profiles"),
-          where("tenantId", "==", tenantId),
-          where("status", "==", "active")
+          where("tenantId", "==", tenantId)
         )
       ),
       getDocs(
@@ -726,12 +729,16 @@ export async function fetchInstitutionOverview(tenantId: string) {
     return st === "present" || st === "late";
   }).length;
 
+  const activeStudentsCount = studentsSnap.docs.filter(
+    (d) => (d.data() as StudentProfileDoc).status === "active"
+  ).length;
+
   return {
     tenant,
     teachers,
     classes,
     stats: {
-      totalStudents: studentsSnap.size,
+      totalStudents: activeStudentsCount,
       totalTeachers: teachers.length,
       totalClasses: classes.length,
       totalRecords: attendanceSnap.size,

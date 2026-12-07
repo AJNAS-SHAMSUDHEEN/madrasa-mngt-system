@@ -97,6 +97,10 @@ export default function StudentProfilesClient({
         assignedClassIds,
       });
       setStudents(list);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Failed to load students or classes."
+      );
     } finally {
       setLoading(false);
     }
