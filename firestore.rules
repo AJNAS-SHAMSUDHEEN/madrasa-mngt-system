@@ -691,7 +691,8 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin can delete non-platform tenants
+      allow delete: if isSuperAdmin() && tenantId != 'madrasathi-hq';
     }
 
     // 2. Users
@@ -740,7 +741,8 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if isSuperAdmin() && resource.data.role in ['super_admin', 'institution_admin'];
+      // Building-stage cleanup: super_admin can delete non-super_admin user docs
+      allow delete: if isSuperAdmin() && resource.data.role != 'super_admin';
     }
 
     // 3. Classes
@@ -754,7 +756,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['id', 'tenantId', 'createdAt']) &&
         isStaff(resource.data.tenantId);
 
-      allow delete: if isStaff(resource.data.tenantId);
+      // Building-stage cleanup: super_admin can delete tenant classes
+      allow delete: if isSuperAdmin() || isStaff(resource.data.tenantId);
     }
 
     // 4. Student Profiles
@@ -786,7 +789,8 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin (and institution_admin) can delete student profiles
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // 5. Attendance Records
@@ -811,7 +815,8 @@ service cloud.firestore {
           isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
         );
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin (and institution_admin) can delete attendance records
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // 5b. Parent Links
@@ -825,7 +830,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['id', 'tenantId', 'phone', 'parentUid', 'createdAt']) &&
         isStaff(resource.data.tenantId);
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin can delete parent links
+      allow delete: if isSuperAdmin();
     }
 
     // 6. Fee Settings
@@ -845,7 +851,8 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin can delete fee settings
+      allow delete: if isSuperAdmin();
     }
 
     // 7. Fee Plans
@@ -859,7 +866,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['id', 'tenantId', 'createdAt']) &&
         isInstitutionAdmin(resource.data.tenantId);
 
-      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+      // Building-stage cleanup: super_admin can delete fee plans
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // 8. Student Fee Assignments
@@ -874,7 +882,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['id', 'tenantId', 'studentId', 'planId']) &&
         isInstitutionAdmin(resource.data.tenantId);
 
-      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+      // Building-stage cleanup: super_admin can delete student fee assignments
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // 9. Fee Records
@@ -899,7 +908,8 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isInstitutionAdmin(resource.data.tenantId);
+      // Building-stage cleanup: super_admin can delete fee records
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // 10. Fee Payments
@@ -927,7 +937,8 @@ service cloud.firestore {
         ]) &&
         isInstitutionAdmin(resource.data.tenantId);
 
-      allow delete: if false;
+      // Building-stage cleanup: super_admin can delete fee payments
+      allow delete: if isSuperAdmin();
     }
 
     // 11. Fee Corrections (Immutable Audit Trail)
@@ -938,7 +949,8 @@ service cloud.firestore {
         isInstitutionAdmin(request.resource.data.tenantId);
 
       allow update: if false;
-      allow delete: if false;
+      // Building-stage cleanup: super_admin can delete fee corrections
+      allow delete: if isSuperAdmin();
     }
 
     // Default deny all other paths

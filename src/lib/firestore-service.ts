@@ -6,6 +6,7 @@ import {
 } from "firebase/auth";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -809,6 +810,57 @@ export async function updateTenantBySuperAdmin(
   patch: Partial<Pick<TenantDoc, "plan" | "status">>
 ) {
   await updateDoc(doc(firestoreDb, "tenants", tenantId), patch);
+}
+
+/**
+ * Building-stage Super Admin utility: deletes a Madrasa tenant and all of its
+ * Firestore records in batches. Does not delete Firebase Auth login identities
+ * (which requires Firebase Admin SDK).
+ */
+export async function deleteTenantAndAllData(tenantId: string): Promise<number> {
+  if (!tenantId || tenantId === "madrasathi-hq") {
+    throw new Error("Cannot delete the platform HQ tenant.");
+  }
+
+  const tenantScopedCollections = [
+    "attendance_records",
+    "fee_corrections",
+    "fee_payments",
+    "fee_records",
+    "student_fee_assignments",
+    "fee_plans",
+    "student_profiles",
+    "parent_links",
+    "classes",
+    "users",
+  ];
+
+  let deletedCount = 0;
+
+  for (const colName of tenantScopedCollections) {
+    const snap = await getDocs(
+      query(collection(firestoreDb, colName), where("tenantId", "==", tenantId))
+    );
+    const docs = snap.docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = writeBatch(firestoreDb);
+      const chunk = docs.slice(i, i + 400);
+      for (const d of chunk) {
+        if (colName === "users" && (d.data() as AppUser).role === "super_admin") {
+          continue;
+        }
+        batch.delete(d.ref);
+        deletedCount++;
+      }
+      await batch.commit();
+    }
+  }
+
+  await deleteDoc(doc(firestoreDb, "fee_settings", tenantId)).catch(() => {});
+  await deleteDoc(doc(firestoreDb, "tenants", tenantId));
+  deletedCount++;
+
+  return deletedCount;
 }
 
 export async function provisionTenantBySuperAdmin(params: {
