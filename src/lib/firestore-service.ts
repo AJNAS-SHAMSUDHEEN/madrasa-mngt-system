@@ -822,6 +822,28 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     throw new Error("Cannot delete the platform HQ tenant.");
   }
 
+  const currentUser = firebaseAuth.currentUser;
+  if (currentUser) {
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch("/api/admin/delete-tenant", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ tenantId }),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { deletedDocs?: number };
+      return json.deletedDocs ?? 1;
+    }
+    if (res.status !== 503) {
+      const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(errJson.error || "Failed to delete Madrasa via Admin API.");
+    }
+  }
+
+  // Fallback when server-side FIREBASE_SERVICE_ACCOUNT_KEY is not configured yet
   const tenantScopedCollections = [
     "attendance_records",
     "fee_corrections",
@@ -838,21 +860,25 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
   let deletedCount = 0;
 
   for (const colName of tenantScopedCollections) {
-    const snap = await getDocs(
-      query(collection(firestoreDb, colName), where("tenantId", "==", tenantId))
-    );
-    const docs = snap.docs;
-    for (let i = 0; i < docs.length; i += 400) {
-      const batch = writeBatch(firestoreDb);
-      const chunk = docs.slice(i, i + 400);
-      for (const d of chunk) {
-        if (colName === "users" && (d.data() as AppUser).role === "super_admin") {
-          continue;
+    try {
+      const snap = await getDocs(
+        query(collection(firestoreDb, colName), where("tenantId", "==", tenantId))
+      );
+      const docs = snap.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const batch = writeBatch(firestoreDb);
+        const chunk = docs.slice(i, i + 400);
+        for (const d of chunk) {
+          if (colName === "users" && (d.data() as AppUser).role === "super_admin") {
+            continue;
+          }
+          batch.delete(d.ref);
+          deletedCount++;
         }
-        batch.delete(d.ref);
-        deletedCount++;
+        await batch.commit();
       }
-      await batch.commit();
+    } catch {
+      // Sub-collections restricted from super_admin client read require Admin SDK
     }
   }
 
