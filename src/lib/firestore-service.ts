@@ -32,8 +32,19 @@ import {
   type HifzRecordDoc,
   type HifzTrackType,
 } from "@/lib/hifz-logic";
+import {
+  filterAnnouncementsForParent,
+  type AnnouncementAudience,
+  type AnnouncementDoc,
+  type AnnouncementPriority,
+  type AnnouncementStatus,
+} from "@/lib/announcement-logic";
 
 export type {
+  AnnouncementAudience,
+  AnnouncementDoc,
+  AnnouncementPriority,
+  AnnouncementStatus,
   HifzProgressSummary,
   HifzQuality,
   HifzRecordDoc,
@@ -991,6 +1002,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
   const tenantScopedCollections = [
     "attendance_records",
     "hifz_records",
+    "announcements",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1085,4 +1097,111 @@ export async function provisionTenantBySuperAdmin(params: {
   await setDoc(classRef, defaultClass);
 
   return tenant;
+}
+
+export async function createAnnouncement(params: {
+  tenantId: string;
+  title: string;
+  body: string;
+  audience: AnnouncementAudience;
+  classId: string;
+  className: string;
+  priority: AnnouncementPriority;
+  createdBy: string;
+  createdByName: string;
+  createdByRole: "institution_admin" | "teacher";
+}): Promise<AnnouncementDoc> {
+  const ref = doc(collection(firestoreDb, "announcements"));
+  const docData: AnnouncementDoc = {
+    id: ref.id,
+    tenantId: params.tenantId,
+    title: params.title.trim().slice(0, 160),
+    body: params.body.trim().slice(0, 2000),
+    audience: params.audience,
+    classId: params.audience === "all" ? "" : params.classId,
+    className: params.audience === "all" ? "" : params.className.trim().slice(0, 120),
+    priority: params.priority,
+    createdBy: params.createdBy,
+    createdByName: params.createdByName.trim().slice(0, 120),
+    createdByRole: params.createdByRole,
+    status: "active",
+    createdAt: new Date().toISOString(),
+  };
+  await setDoc(ref, docData);
+  return docData;
+}
+
+export async function updateAnnouncementStatus(
+  announcementId: string,
+  status: AnnouncementStatus
+) {
+  await updateDoc(doc(firestoreDb, "announcements", announcementId), { status });
+}
+
+export async function fetchAllTenantAnnouncements(
+  tenantId: string
+): Promise<AnnouncementDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "announcements"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as AnnouncementDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function fetchTeacherAnnouncements(
+  tenantId: string,
+  teacherClassIds: string[]
+): Promise<AnnouncementDoc[]> {
+  const queries = [
+    getDocs(
+      query(
+        collection(firestoreDb, "announcements"),
+        where("tenantId", "==", tenantId),
+        where("audience", "==", "all")
+      )
+    ),
+    ...teacherClassIds.filter(Boolean).map((classId) =>
+      getDocs(
+        query(
+          collection(firestoreDb, "announcements"),
+          where("tenantId", "==", tenantId),
+          where("classId", "==", classId),
+          where("status", "==", "active")
+        )
+      )
+    ),
+  ];
+
+  const snapshots = await Promise.all(queries);
+  const byId = new Map<string, AnnouncementDoc>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const item = d.data() as AnnouncementDoc;
+      if (item.status === "active") {
+        byId.set(item.id, item);
+      }
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+export async function fetchParentAnnouncements(
+  tenantId: string,
+  childClassIds: string[]
+): Promise<AnnouncementDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "announcements"),
+      where("tenantId", "==", tenantId),
+      where("status", "==", "active")
+    )
+  );
+  const allActive = snap.docs.map((d) => d.data() as AnnouncementDoc);
+  return filterAnnouncementsForParent(allActive, childClassIds);
 }

@@ -16,9 +16,12 @@ import {
   Wallet,
   ArrowRight,
   AlertTriangle,
+  Megaphone,
 } from "lucide-react";
 import {
+  AnnouncementDoc,
   ChildPortalData,
+  fetchParentAnnouncements,
   fetchParentChildrenPortal,
   UserRole,
 } from "@/lib/firestore-service";
@@ -40,6 +43,7 @@ export default function StudentPortalClient({
 }: StudentPortalClientProps) {
   const [children, setChildren] = useState<ChildPortalData[]>([]);
   const [feesByChild, setFeesByChild] = useState<Record<string, FeeRecordDoc[]>>({});
+  const [announcements, setAnnouncements] = useState<AnnouncementDoc[]>([]);
   const [selectedView, setSelectedView] = useState<"all" | number>(0);
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -67,6 +71,16 @@ export default function StudentPortalClient({
           })
         );
         setFeesByChild(feeMap);
+
+        try {
+          const classIds = Array.from(
+            new Set(list.map((c) => c.profile.classId).filter(Boolean))
+          );
+          const notices = await fetchParentAnnouncements(tenantId, classIds);
+          setAnnouncements(notices);
+        } catch {
+          setAnnouncements([]);
+        }
       } finally {
         setLoading(false);
       }
@@ -138,6 +152,37 @@ export default function StudentPortalClient({
           View Fees (₹{familySummary.totalBalance.toLocaleString("en-IN")} Due)
         </Link>
       </div>
+
+      {announcements.length > 0 && (
+        <Link
+          href="/dashboard/student/announcements"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm hover:bg-amber-50 transition"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+              <Megaphone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase text-amber-800">
+                  Latest Notice
+                </span>
+                {announcements.length > 1 && (
+                  <span className="text-[11px] text-amber-700">
+                    (+{announcements.length - 1} more)
+                  </span>
+                )}
+              </div>
+              <p className="truncate font-semibold text-slate-900">
+                {announcements[0].title}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 shrink-0 text-xs font-semibold text-amber-800">
+            View All <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
 
       {/* Multi-Child Switcher for Parents */}
       {children.length > 1 && (

@@ -107,6 +107,23 @@ service cloud.firestore {
     //   - markedByName: string (required, 1..120 chars)
     //   - updatedAt: string | timestamp (required)
     //
+    // Collection: announcements
+    // Document ID: {announcementId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == announcementId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - title: string (required, 1..160 chars)
+    //   - body: string (required, 1..2000 chars)
+    //   - audience: string (required, 'all' | 'class')
+    //   - classId: string (required, 0..128 chars; "" if audience == 'all', 1..128 chars if audience == 'class')
+    //   - className: string (required, 0..120 chars)
+    //   - priority: string (required, 'normal' | 'important' | 'urgent')
+    //   - createdBy: string (required, 1..128 chars, immutable)
+    //   - createdByName: string (required, 1..120 chars)
+    //   - createdByRole: string (required, 'institution_admin' | 'teacher')
+    //   - status: string (required, 'active' | 'archived')
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // Collection: fee_settings
     // Document ID: {tenantId}
     // Fields:
@@ -709,6 +726,34 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.createdAt);
     }
 
+    function isValidAnnouncement(data, announcementId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'title', 'body', 'audience', 'classId', 'className',
+          'priority', 'createdBy', 'createdByName', 'createdByRole', 'status', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'title', 'body', 'audience', 'classId', 'className',
+          'priority', 'createdBy', 'createdByName', 'createdByRole', 'status', 'createdAt'
+        ]) &&
+        data.id is string && data.id == announcementId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('title', 1, 160) &&
+        validStringLength('body', 1, 2000) &&
+        data.audience in ['all', 'class'] &&
+        data.classId is string &&
+        (
+          (data.audience == 'all' && data.classId == '') ||
+          (data.audience == 'class' && data.classId.size() >= 1 && data.classId.size() <= 128)
+        ) &&
+        validStringLength('className', 0, 120) &&
+        data.priority in ['normal', 'important', 'urgent'] &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 120) &&
+        data.createdByRole in ['institution_admin', 'teacher'] &&
+        data.status in ['active', 'archived'] &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -1027,6 +1072,51 @@ service cloud.firestore {
         );
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete hifz records
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 13. Announcements
+    match /announcements/{announcementId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        (
+          isTeacher(resource.data.tenantId) && (
+            resource.data.audience == 'all' ||
+            resource.data.createdBy == request.auth.uid ||
+            (
+              resource.data.audience == 'class' &&
+              isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+            )
+          )
+        ) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          (userRole() == 'parent' || userRole() == 'student') &&
+          resource.data.status == 'active'
+        );
+
+      allow create: if isValidAnnouncement(request.resource.data, announcementId) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdByRole == userRole() && (
+          isInstitutionAdmin(request.resource.data.tenantId) ||
+          (
+            isTeacher(request.resource.data.tenantId) &&
+            request.resource.data.audience == 'class' &&
+            isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+          )
+        );
+
+      allow update: if isValidAnnouncement(request.resource.data, announcementId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'createdBy', 'createdAt']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          (
+            isTeacher(resource.data.tenantId) &&
+            resource.data.createdBy == request.auth.uid &&
+            request.resource.data.audience == 'class' &&
+            isAssignedTeacherOfClass(resource.data.tenantId, request.resource.data.classId)
+          )
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete announcements
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
