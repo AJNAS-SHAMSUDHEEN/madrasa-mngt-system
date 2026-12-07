@@ -39,6 +39,12 @@ import {
   type AnnouncementPriority,
   type AnnouncementStatus,
 } from "@/lib/announcement-logic";
+import {
+  buildExcusedAttendanceEntries,
+  expandDateRange,
+  type LeaveRequestDoc,
+  type LeaveStatus,
+} from "@/lib/leave-logic";
 
 export type {
   AnnouncementAudience,
@@ -49,6 +55,8 @@ export type {
   HifzQuality,
   HifzRecordDoc,
   HifzTrackType,
+  LeaveRequestDoc,
+  LeaveStatus,
 };
 
 export type UserRole =
@@ -1003,6 +1011,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     "attendance_records",
     "hifz_records",
     "announcements",
+    "leave_requests",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1204,4 +1213,146 @@ export async function fetchParentAnnouncements(
   );
   const allActive = snap.docs.map((d) => d.data() as AnnouncementDoc);
   return filterAnnouncementsForParent(allActive, childClassIds);
+}
+
+export async function submitLeaveRequest(params: {
+  tenantId: string;
+  studentId: string;
+  studentName: string;
+  rollNumber: string;
+  classId: string;
+  className: string;
+  parentUid: string;
+  parentName: string;
+  fromDate: string;
+  toDate: string;
+  reason: string;
+}): Promise<LeaveRequestDoc> {
+  // Validate date range & max 30-day cap before writing
+  expandDateRange(params.fromDate, params.toDate);
+  const cleanReason = params.reason.trim().slice(0, 500);
+  if (!cleanReason) {
+    throw new Error("Please enter a reason for the leave request.");
+  }
+
+  const ref = doc(collection(firestoreDb, "leave_requests"));
+  const docData: LeaveRequestDoc = {
+    id: ref.id,
+    tenantId: params.tenantId,
+    studentId: params.studentId,
+    studentName: params.studentName.trim().slice(0, 120),
+    rollNumber: params.rollNumber.trim().slice(0, 40),
+    classId: params.classId,
+    className: params.className.trim().slice(0, 120),
+    parentUid: params.parentUid,
+    parentName: params.parentName.trim().slice(0, 120),
+    fromDate: params.fromDate,
+    toDate: params.toDate,
+    reason: cleanReason,
+    status: "pending",
+    reviewedBy: "",
+    reviewedByName: "",
+    reviewNotes: "",
+    reviewedAt: "",
+    createdAt: new Date().toISOString(),
+  };
+  await setDoc(ref, docData);
+  return docData;
+}
+
+export async function fetchParentLeaveRequests(
+  tenantId: string,
+  parentUid: string
+): Promise<LeaveRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "leave_requests"),
+      where("tenantId", "==", tenantId),
+      where("parentUid", "==", parentUid)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as LeaveRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function fetchTeacherLeaveRequests(
+  tenantId: string,
+  teacherClassIds: string[]
+): Promise<LeaveRequestDoc[]> {
+  const cleanIds = teacherClassIds.filter(Boolean);
+  if (cleanIds.length === 0) return [];
+  const snapshots = await Promise.all(
+    cleanIds.map((classId) =>
+      getDocs(
+        query(
+          collection(firestoreDb, "leave_requests"),
+          where("tenantId", "==", tenantId),
+          where("classId", "==", classId)
+        )
+      )
+    )
+  );
+  const byId = new Map<string, LeaveRequestDoc>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const item = d.data() as LeaveRequestDoc;
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+}
+
+export async function fetchAllTenantLeaveRequests(
+  tenantId: string
+): Promise<LeaveRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "leave_requests"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as LeaveRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function reviewLeaveRequest(params: {
+  request: LeaveRequestDoc;
+  status: "approved" | "rejected";
+  reviewerUid: string;
+  reviewerName: string;
+  reviewNotes: string;
+}): Promise<number> {
+  const batch = writeBatch(firestoreDb);
+  const now = new Date().toISOString();
+
+  const leaveRef = doc(firestoreDb, "leave_requests", params.request.id);
+  batch.update(leaveRef, {
+    status: params.status,
+    reviewedBy: params.reviewerUid,
+    reviewedByName: params.reviewerName.trim().slice(0, 120),
+    reviewNotes: params.reviewNotes.trim().slice(0, 500),
+    reviewedAt: now,
+  });
+
+  let excusedCount = 0;
+  if (params.status === "approved") {
+    const entries = buildExcusedAttendanceEntries(
+      params.request,
+      params.reviewerUid,
+      params.reviewerName,
+      now
+    );
+    for (const entry of entries) {
+      const attRef = doc(firestoreDb, "attendance_records", entry.id);
+      batch.set(attRef, entry, { merge: true });
+      excusedCount++;
+    }
+  }
+
+  await batch.commit();
+  return excusedCount;
 }

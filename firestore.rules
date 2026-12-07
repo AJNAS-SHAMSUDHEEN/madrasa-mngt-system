@@ -243,6 +243,28 @@ service cloud.firestore {
     //   - performedByName: string (required, 1..120 chars, immutable)
     //   - createdAt: string | timestamp (required, immutable)
     //
+    // Collection: leave_requests
+    // Document ID: {requestId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == requestId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - rollNumber: string (required, 1..40 chars)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - parentUid: string (required, 1..128 chars, immutable)
+    //   - parentName: string (required, 1..120 chars)
+    //   - fromDate: string (required, YYYY-MM-DD, 10 chars, immutable)
+    //   - toDate: string (required, YYYY-MM-DD, 10 chars, >= fromDate, immutable)
+    //   - reason: string (required, 1..500 chars)
+    //   - status: string (required, 'pending' | 'approved' | 'rejected')
+    //   - reviewedBy: string (required, 0..128 chars)
+    //   - reviewedByName: string (required, 0..120 chars)
+    //   - reviewNotes: string (required, 0..500 chars)
+    //   - reviewedAt: string (required, 0..40 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -754,6 +776,39 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.createdAt);
     }
 
+    function isValidLeaveRequest(data, requestId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'parentUid', 'parentName',
+          'fromDate', 'toDate', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'studentId', 'studentName', 'rollNumber',
+          'classId', 'className', 'parentUid', 'parentName',
+          'fromDate', 'toDate', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id == requestId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        validStringLength('rollNumber', 1, 40) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('parentUid', 1, 128) &&
+        validStringLength('parentName', 1, 120) &&
+        isValidIsoDateOnly(data.fromDate) &&
+        isValidIsoDateOnly(data.toDate) && data.toDate >= data.fromDate &&
+        validStringLength('reason', 1, 500) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        validStringLength('reviewedBy', 0, 128) &&
+        validStringLength('reviewedByName', 0, 120) &&
+        validStringLength('reviewNotes', 0, 500) &&
+        validStringLength('reviewedAt', 0, 40) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -1117,6 +1172,49 @@ service cloud.firestore {
         );
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete announcements
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 14. Leave Requests
+    match /leave_requests/{requestId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'parent' &&
+          resource.data.parentUid == request.auth.uid
+        ) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.studentId == request.auth.uid
+        );
+
+      allow create: if isValidLeaveRequest(request.resource.data, requestId) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.reviewedBy == '' &&
+        request.resource.data.reviewedByName == '' &&
+        request.resource.data.reviewNotes == '' &&
+        request.resource.data.reviewedAt == '' &&
+        request.resource.data.parentUid == request.auth.uid &&
+        isSameTenant(request.resource.data.tenantId) &&
+        userRole() == 'parent' &&
+        isParentOfStudent(request.resource.data.tenantId, request.resource.data.studentId);
+
+      allow update: if isValidLeaveRequest(request.resource.data, requestId) &&
+        areImmutableFieldsUnchanged([
+          'id', 'tenantId', 'studentId', 'classId', 'parentUid',
+          'fromDate', 'toDate', 'createdAt'
+        ]) &&
+        request.resource.data.status in ['approved', 'rejected'] &&
+        request.resource.data.reviewedBy == request.auth.uid &&
+        (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete leave requests
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
