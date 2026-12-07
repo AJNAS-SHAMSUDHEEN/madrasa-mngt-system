@@ -86,6 +86,27 @@ service cloud.firestore {
     //   - markedByName: string (required, 1..120 chars)
     //   - updatedAt: string | timestamp (required)
     //
+    // Collection: hifz_records
+    // Document ID: {recordId} (${tenantId}_${classId}_${studentId}_${date})
+    // Fields:
+    //   - id: string (required, == recordId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - date: string (required, YYYY-MM-DD, 10 chars, immutable)
+    //   - trackType: string (required, 'hifz' | 'tilawah' | 'both')
+    //   - sabaq: string (required, 0..200 chars)
+    //   - sabqi: string (required, 0..200 chars)
+    //   - manzil: string (required, 0..200 chars)
+    //   - pages: number (required, >= 0 && <= 604)
+    //   - quality: string (required, 'excellent' | 'good' | 'needs_practice')
+    //   - remarks: string (required, 0..500 chars)
+    //   - markedBy: string (required, 1..128 chars)
+    //   - markedByName: string (required, 1..120 chars)
+    //   - updatedAt: string | timestamp (required)
+    //
     // Collection: fee_settings
     // Document ID: {tenantId}
     // Fields:
@@ -471,6 +492,36 @@ service cloud.firestore {
         validStringLength('studentId', 1, 128) &&
         isValidIsoDateOnly(data.date) &&
         data.status in ['present', 'absent', 'late', 'excused'] &&
+        validStringLength('remarks', 0, 500) &&
+        validStringLength('markedBy', 1, 128) &&
+        validStringLength('markedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidHifzRecord(data, recordId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'trackType', 'sabaq', 'sabqi', 'manzil', 'pages', 'quality',
+          'remarks', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'trackType', 'sabaq', 'sabqi', 'manzil', 'pages', 'quality',
+          'remarks', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        isValidIsoDateOnly(data.date) &&
+        data.trackType in ['hifz', 'tilawah', 'both'] &&
+        validStringLength('sabaq', 0, 200) &&
+        validStringLength('sabqi', 0, 200) &&
+        validStringLength('manzil', 0, 200) &&
+        data.pages is number && data.pages >= 0 && data.pages <= 604 &&
+        data.quality in ['excellent', 'good', 'needs_practice'] &&
         validStringLength('remarks', 0, 500) &&
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
@@ -951,6 +1002,32 @@ service cloud.firestore {
       allow update: if false;
       // Building-stage cleanup: super_admin can delete fee corrections
       allow delete: if isSuperAdmin();
+    }
+
+    // 12. Hifz Records
+    match /hifz_records/{recordId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.studentId == request.auth.uid
+        );
+
+      allow create: if isValidHifzRecord(request.resource.data, recordId) && (
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+      );
+
+      allow update: if isValidHifzRecord(request.resource.data, recordId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'classId', 'studentId', 'date']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete hifz records
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // Default deny all other paths

@@ -268,6 +268,20 @@ export default function StudentPortalClient({
                   </div>
                 </div>
 
+                {children[idx]?.hifzSummary.totalEntries > 0 && (
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 px-3 py-2 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <BookOpen className="h-3.5 w-3.5 text-emerald-700" />
+                      Hifz/Tilawah: {children[idx].hifzSummary.totalPages} pages
+                    </span>
+                    {children[idx].hifzSummary.latestSabaq && (
+                      <span className="truncate text-emerald-700">
+                        Sabaq: {children[idx].hifzSummary.latestSabaq}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-1">
                   {child.hasOverdue ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700">
@@ -499,6 +513,129 @@ export default function StudentPortalClient({
                   </tbody>
                 </table>
               </div>
+            )}
+          </div>
+
+          {/* Hifz & Tilawah Progress */}
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-emerald-700" />
+                <div>
+                  <h2 className="font-bold text-slate-900">Hifz &amp; Tilawah Progress</h2>
+                  <p className="text-xs text-slate-500">
+                    Daily Sabaq, Sabqi, Manzil, and pages recorded by Usthad
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-semibold text-emerald-800">
+                  {current.hifzSummary.totalEntries} logs
+                </span>
+                <span className="rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 font-semibold text-sky-800">
+                  {current.hifzSummary.totalPages} total pages
+                </span>
+              </div>
+            </div>
+
+            {current.hifzRecords.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                No Hifz or Tilawah entries recorded yet.
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-3 p-4 border-b border-slate-100 bg-slate-50/70 text-xs">
+                  <div className="rounded-xl bg-white border border-slate-200 p-3">
+                    <div className="text-slate-500 font-medium">Latest Sabaq</div>
+                    <div className="mt-1 font-bold text-slate-900">
+                      {current.hifzSummary.latestSabaq || "—"}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-slate-200 p-3">
+                    <div className="text-slate-500 font-medium">Latest Sabqi</div>
+                    <div className="mt-1 font-bold text-slate-900">
+                      {current.hifzSummary.latestSabqi || "—"}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-slate-200 p-3">
+                    <div className="text-slate-500 font-medium">Latest Manzil</div>
+                    <div className="mt-1 font-bold text-slate-900">
+                      {current.hifzSummary.latestManzil || "—"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="px-5 py-3">Date</th>
+                        <th className="px-5 py-3">Track</th>
+                        <th className="px-5 py-3">Sabaq / Sabqi / Manzil</th>
+                        <th className="px-5 py-3">Pages</th>
+                        <th className="px-5 py-3">Quality</th>
+                        <th className="px-5 py-3">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {current.hifzRecords.slice(0, 20).map((rec) => (
+                        <tr key={rec.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
+                            {rec.date}
+                          </td>
+                          <td className="px-5 py-3 text-xs font-semibold uppercase text-slate-600">
+                            {rec.trackType}
+                          </td>
+                          <td className="px-5 py-3 text-xs text-slate-700 space-y-0.5">
+                            {rec.sabaq && (
+                              <div>
+                                <span className="font-semibold text-slate-900">Sabaq:</span>{" "}
+                                {rec.sabaq}
+                              </div>
+                            )}
+                            {rec.sabqi && (
+                              <div>
+                                <span className="font-semibold text-slate-900">Sabqi:</span>{" "}
+                                {rec.sabqi}
+                              </div>
+                            )}
+                            {rec.manzil && (
+                              <div>
+                                <span className="font-semibold text-slate-900">Manzil:</span>{" "}
+                                {rec.manzil}
+                              </div>
+                            )}
+                            {!rec.sabaq && !rec.sabqi && !rec.manzil && "—"}
+                          </td>
+                          <td className="px-5 py-3 text-xs font-semibold text-slate-800">
+                            {rec.pages > 0 ? rec.pages : "—"}
+                          </td>
+                          <td className="px-5 py-3">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                rec.quality === "excellent"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : rec.quality === "good"
+                                  ? "bg-sky-100 text-sky-800"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {rec.quality === "needs_practice"
+                                ? "Needs Practice"
+                                : rec.quality === "excellent"
+                                ? "Excellent"
+                                : "Good"}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 text-xs text-slate-500">
+                            {rec.remarks || "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </>

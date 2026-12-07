@@ -8,6 +8,7 @@ import {
 
 const TENANT_COLLECTIONS = [
   "attendance_records",
+  "hifz_records",
   "fee_corrections",
   "fee_payments",
   "fee_records",

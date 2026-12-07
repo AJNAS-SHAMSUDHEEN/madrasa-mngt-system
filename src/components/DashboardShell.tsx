@@ -11,6 +11,7 @@ import {
   LogOut,
   Building2,
   Wallet,
+  BookOpen,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -77,6 +78,11 @@ export default function DashboardShell({
             icon: ClipboardCheck,
           },
           {
+            href: "/dashboard/teacher/hifz",
+            label: "Hifz / Tilawah",
+            icon: BookOpen,
+          },
+          {
             href: "/dashboard/teacher/students",
             label: "Students",
             icon: Users,
@@ -97,6 +103,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher",
             label: "Attendance",
             icon: ClipboardCheck,
+          },
+          {
+            href: "/dashboard/teacher/hifz",
+            label: "Hifz / Tilawah",
+            icon: BookOpen,
           },
           {
             href: "/dashboard/teacher/students",

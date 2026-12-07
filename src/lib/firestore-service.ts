@@ -23,6 +23,22 @@ import {
   isValidParentPin,
   normalizeParentMobile,
 } from "@/lib/parent-auth";
+import {
+  buildHifzRecordId,
+  computeHifzSummary,
+  sanitizeHifzPages,
+  type HifzProgressSummary,
+  type HifzQuality,
+  type HifzRecordDoc,
+  type HifzTrackType,
+} from "@/lib/hifz-logic";
+
+export type {
+  HifzProgressSummary,
+  HifzQuality,
+  HifzRecordDoc,
+  HifzTrackType,
+};
 
 export type UserRole =
   | "super_admin"
@@ -643,6 +659,130 @@ export interface ChildPortalData {
     attendanceRate: number;
   };
   records: AttendanceRecordDoc[];
+  hifzSummary: HifzProgressSummary;
+  hifzRecords: HifzRecordDoc[];
+}
+
+export async function fetchStudentHifzHistory(
+  tenantId: string,
+  studentId: string
+): Promise<HifzRecordDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "hifz_records"),
+      where("tenantId", "==", tenantId),
+      where("studentId", "==", studentId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as HifzRecordDoc)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function fetchHifzRoster(
+  tenantId: string,
+  classId: string,
+  date: string
+): Promise<
+  Array<{
+    studentId: string;
+    rollNumber: string;
+    name: string;
+    record: HifzRecordDoc | null;
+  }>
+> {
+  const [studentsSnap, recordsSnap] = await Promise.all([
+    getDocs(
+      query(
+        collection(firestoreDb, "student_profiles"),
+        where("tenantId", "==", tenantId),
+        where("classId", "==", classId),
+        where("status", "==", "active")
+      )
+    ),
+    getDocs(
+      query(
+        collection(firestoreDb, "hifz_records"),
+        where("tenantId", "==", tenantId),
+        where("classId", "==", classId),
+        where("date", "==", date)
+      )
+    ),
+  ]);
+
+  const recordByStudent: Record<string, HifzRecordDoc> = {};
+  recordsSnap.forEach((d) => {
+    const r = d.data() as HifzRecordDoc;
+    recordByStudent[r.studentId] = r;
+  });
+
+  return studentsSnap.docs
+    .map((d) => {
+      const s = d.data() as StudentProfileDoc;
+      return {
+        studentId: s.id,
+        rollNumber: s.rollNumber,
+        name: s.name,
+        record: recordByStudent[s.id] ?? null,
+      };
+    })
+    .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber));
+}
+
+export async function saveHifzRoster(params: {
+  tenantId: string;
+  classId: string;
+  className: string;
+  date: string;
+  markedBy: string;
+  markedByName: string;
+  entries: Array<{
+    studentId: string;
+    studentName: string;
+    trackType: HifzTrackType;
+    sabaq: string;
+    sabqi: string;
+    manzil: string;
+    pages: number;
+    quality: HifzQuality;
+    remarks: string;
+  }>;
+}) {
+  const batch = writeBatch(firestoreDb);
+  const now = new Date().toISOString();
+
+  for (const entry of params.entries) {
+    const recordId = buildHifzRecordId(
+      params.tenantId,
+      params.classId,
+      entry.studentId,
+      params.date
+    );
+    const ref = doc(firestoreDb, "hifz_records", recordId);
+    const docData: HifzRecordDoc = {
+      id: recordId,
+      tenantId: params.tenantId,
+      classId: params.classId,
+      className: params.className,
+      studentId: entry.studentId,
+      studentName: entry.studentName.trim(),
+      date: params.date,
+      trackType: entry.trackType,
+      sabaq: entry.sabaq.trim().slice(0, 200),
+      sabqi: entry.sabqi.trim().slice(0, 200),
+      manzil: entry.manzil.trim().slice(0, 200),
+      pages: sanitizeHifzPages(entry.pages),
+      quality: entry.quality,
+      remarks: entry.remarks.trim().slice(0, 500),
+      markedBy: params.markedBy,
+      markedByName: params.markedByName,
+      updatedAt: now,
+    };
+    batch.set(ref, docData, { merge: true });
+  }
+
+  await batch.commit();
+  return params.entries.length;
 }
 
 export async function fetchParentChildrenPortal(
@@ -677,7 +817,11 @@ export async function fetchParentChildrenPortal(
         classInfo = classSnap.data() as ClassDoc;
       }
     }
-    const records = await fetchStudentAttendanceHistory(tenantId, profile.id);
+    const [records, hifzRecords] = await Promise.all([
+      fetchStudentAttendanceHistory(tenantId, profile.id),
+      fetchStudentHifzHistory(tenantId, profile.id),
+    ]);
+    const hifzSummary = computeHifzSummary(hifzRecords);
     const summary = {
       total: records.length,
       present: records.filter((r) => r.status === "present").length,
@@ -693,7 +837,7 @@ export async function fetchParentChildrenPortal(
             )
           : 100,
     };
-    results.push({ profile, classInfo, summary, records });
+    results.push({ profile, classInfo, summary, records, hifzSummary, hifzRecords });
   }
 
   return results;
@@ -846,6 +990,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
   // Fallback when server-side FIREBASE_SERVICE_ACCOUNT_KEY is not configured yet
   const tenantScopedCollections = [
     "attendance_records",
+    "hifz_records",
     "fee_corrections",
     "fee_payments",
     "fee_records",
