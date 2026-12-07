@@ -14,6 +14,7 @@ import {
   BookOpen,
   Megaphone,
   CalendarCheck,
+  Award,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -81,6 +82,11 @@ export default function DashboardShell({
             label: "Leave",
             icon: CalendarCheck,
           },
+          {
+            href: "/dashboard/student/results",
+            label: "Results",
+            icon: Award,
+          },
         ]
       : userRole === "teacher"
       ? [
@@ -113,6 +119,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher/leave",
             label: "Leave",
             icon: CalendarCheck,
+          },
+          {
+            href: "/dashboard/teacher/exams",
+            label: "Exams",
+            icon: Award,
           },
         ]
       : [
@@ -150,6 +161,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher/leave",
             label: "Leave",
             icon: CalendarCheck,
+          },
+          {
+            href: "/dashboard/teacher/exams",
+            label: "Exams",
+            icon: Award,
           },
         ];
 

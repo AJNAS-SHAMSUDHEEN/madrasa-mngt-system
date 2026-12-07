@@ -265,6 +265,47 @@ service cloud.firestore {
     //   - reviewedAt: string (required, 0..40 chars)
     //   - createdAt: string | timestamp (required, immutable)
     //
+    // Collection: exams
+    // Document ID: {examId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == examId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - title: string (required, 1..120 chars)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - examDate: string (required, YYYY-MM-DD, 10 chars)
+    //   - subject: string (required, 1..120 chars)
+    //   - maxMarks: number (required, > 0 && <= 1000)
+    //   - passMarks: number (required, >= 0 && <= maxMarks)
+    //   - status: string (required, 'scheduled' | 'published')
+    //   - createdBy: string (required, 1..128 chars, immutable)
+    //   - createdByName: string (required, 1..120 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
+    // Collection: exam_results
+    // Document ID: {resultId} (${tenantId}_${examId}_${studentId})
+    // Fields:
+    //   - id: string (required, == resultId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - examId: string (required, 1..128 chars, immutable)
+    //   - examTitle: string (required, 1..120 chars)
+    //   - examDate: string (required, YYYY-MM-DD, 10 chars)
+    //   - subject: string (required, 1..120 chars)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - rollNumber: string (required, 1..40 chars)
+    //   - marksObtained: number (required, >= 0 && <= maxMarks)
+    //   - maxMarks: number (required, > 0 && <= 1000)
+    //   - passMarks: number (required, >= 0 && <= maxMarks)
+    //   - grade: string (required, 1..10 chars)
+    //   - isAbsent: bool (required)
+    //   - remarks: string (required, 0..500 chars)
+    //   - markedBy: string (required, 1..128 chars)
+    //   - markedByName: string (required, 1..120 chars)
+    //   - updatedAt: string | timestamp (required)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -809,6 +850,67 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.createdAt);
     }
 
+    function isValidExam(data, examId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'title', 'classId', 'className', 'examDate',
+          'subject', 'maxMarks', 'passMarks', 'status',
+          'createdBy', 'createdByName', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'title', 'classId', 'className', 'examDate',
+          'subject', 'maxMarks', 'passMarks', 'status',
+          'createdBy', 'createdByName', 'createdAt'
+        ]) &&
+        data.id is string && data.id == examId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('title', 1, 120) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        isValidIsoDateOnly(data.examDate) &&
+        validStringLength('subject', 1, 120) &&
+        data.maxMarks is number && data.maxMarks > 0 && data.maxMarks <= 1000 &&
+        data.passMarks is number && data.passMarks >= 0 && data.passMarks <= data.maxMarks &&
+        data.status in ['scheduled', 'published'] &&
+        validStringLength('createdBy', 1, 128) &&
+        validStringLength('createdByName', 1, 120) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
+    function isValidExamResult(data, resultId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'examId', 'examTitle', 'examDate', 'subject',
+          'classId', 'className', 'studentId', 'studentName', 'rollNumber',
+          'marksObtained', 'maxMarks', 'passMarks', 'grade', 'isAbsent',
+          'remarks', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'examId', 'examTitle', 'examDate', 'subject',
+          'classId', 'className', 'studentId', 'studentName', 'rollNumber',
+          'marksObtained', 'maxMarks', 'passMarks', 'grade', 'isAbsent',
+          'remarks', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == resultId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('examId', 1, 128) &&
+        validStringLength('examTitle', 1, 120) &&
+        isValidIsoDateOnly(data.examDate) &&
+        validStringLength('subject', 1, 120) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        validStringLength('rollNumber', 1, 40) &&
+        data.maxMarks is number && data.maxMarks > 0 && data.maxMarks <= 1000 &&
+        data.marksObtained is number && data.marksObtained >= 0 && data.marksObtained <= data.maxMarks &&
+        data.passMarks is number && data.passMarks >= 0 && data.passMarks <= data.maxMarks &&
+        validStringLength('grade', 1, 10) &&
+        data.isAbsent is bool &&
+        validStringLength('remarks', 0, 500) &&
+        validStringLength('markedBy', 1, 128) &&
+        validStringLength('markedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -1215,6 +1317,57 @@ service cloud.firestore {
         );
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete leave requests
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 15. Exams
+    match /exams/{examId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          (userRole() == 'parent' || userRole() == 'student')
+        );
+
+      allow create: if isValidExam(request.resource.data, examId) &&
+        request.resource.data.createdBy == request.auth.uid && (
+          isInstitutionAdmin(request.resource.data.tenantId) ||
+          isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+        );
+
+      allow update: if isValidExam(request.resource.data, examId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'classId', 'createdBy', 'createdAt']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete exams
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 16. Exam Results
+    match /exam_results/{resultId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.studentId == request.auth.uid
+        );
+
+      allow create: if isValidExamResult(request.resource.data, resultId) && (
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+      );
+
+      allow update: if isValidExamResult(request.resource.data, resultId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'examId', 'classId', 'studentId']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete exam results
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 

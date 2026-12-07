@@ -11,6 +11,8 @@ const TENANT_COLLECTIONS = [
   "hifz_records",
   "announcements",
   "leave_requests",
+  "exams",
+  "exam_results",
   "fee_corrections",
   "fee_payments",
   "fee_records",

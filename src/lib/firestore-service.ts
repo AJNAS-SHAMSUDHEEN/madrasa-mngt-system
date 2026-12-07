@@ -45,12 +45,22 @@ import {
   type LeaveRequestDoc,
   type LeaveStatus,
 } from "@/lib/leave-logic";
+import {
+  buildExamResultId,
+  computeExamGrade,
+  type ExamDoc,
+  type ExamResultDoc,
+  type ExamStatus,
+} from "@/lib/exam-logic";
 
 export type {
   AnnouncementAudience,
   AnnouncementDoc,
   AnnouncementPriority,
   AnnouncementStatus,
+  ExamDoc,
+  ExamResultDoc,
+  ExamStatus,
   HifzProgressSummary,
   HifzQuality,
   HifzRecordDoc,
@@ -1012,6 +1022,8 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     "hifz_records",
     "announcements",
     "leave_requests",
+    "exams",
+    "exam_results",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1355,4 +1367,209 @@ export async function reviewLeaveRequest(params: {
 
   await batch.commit();
   return excusedCount;
+}
+
+export async function createExam(params: {
+  tenantId: string;
+  title: string;
+  classId: string;
+  className: string;
+  examDate: string;
+  subject: string;
+  maxMarks: number;
+  passMarks: number;
+  createdBy: string;
+  createdByName: string;
+}): Promise<ExamDoc> {
+  const maxMarks = Math.max(1, Math.min(1000, Number(params.maxMarks) || 100));
+  const passMarks = Math.max(0, Math.min(maxMarks, Number(params.passMarks) || 0));
+
+  const ref = doc(collection(firestoreDb, "exams"));
+  const docData: ExamDoc = {
+    id: ref.id,
+    tenantId: params.tenantId,
+    title: params.title.trim().slice(0, 120),
+    classId: params.classId,
+    className: params.className.trim().slice(0, 120),
+    examDate: params.examDate,
+    subject: params.subject.trim().slice(0, 120),
+    maxMarks,
+    passMarks,
+    status: "scheduled",
+    createdBy: params.createdBy,
+    createdByName: params.createdByName.trim().slice(0, 120),
+    createdAt: new Date().toISOString(),
+  };
+  await setDoc(ref, docData);
+  return docData;
+}
+
+export async function updateExamStatus(examId: string, status: ExamStatus) {
+  await updateDoc(doc(firestoreDb, "exams", examId), { status });
+}
+
+export async function fetchAllTenantExams(
+  tenantId: string
+): Promise<ExamDoc[]> {
+  const snap = await getDocs(
+    query(collection(firestoreDb, "exams"), where("tenantId", "==", tenantId))
+  );
+  return snap.docs
+    .map((d) => d.data() as ExamDoc)
+    .sort((a, b) => b.examDate.localeCompare(a.examDate));
+}
+
+export async function fetchTeacherExams(
+  tenantId: string,
+  teacherClassIds: string[]
+): Promise<ExamDoc[]> {
+  const cleanIds = teacherClassIds.filter(Boolean);
+  if (cleanIds.length === 0) return [];
+  const snapshots = await Promise.all(
+    cleanIds.map((classId) =>
+      getDocs(
+        query(
+          collection(firestoreDb, "exams"),
+          where("tenantId", "==", tenantId),
+          where("classId", "==", classId)
+        )
+      )
+    )
+  );
+  const byId = new Map<string, ExamDoc>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const item = d.data() as ExamDoc;
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) =>
+    b.examDate.localeCompare(a.examDate)
+  );
+}
+
+export async function fetchExamMarksRoster(
+  tenantId: string,
+  exam: ExamDoc
+): Promise<
+  Array<{
+    studentId: string;
+    rollNumber: string;
+    name: string;
+    result: ExamResultDoc | null;
+  }>
+> {
+  const [studentsSnap, resultsSnap] = await Promise.all([
+    getDocs(
+      query(
+        collection(firestoreDb, "student_profiles"),
+        where("tenantId", "==", tenantId),
+        where("classId", "==", exam.classId),
+        where("status", "==", "active")
+      )
+    ),
+    getDocs(
+      query(
+        collection(firestoreDb, "exam_results"),
+        where("tenantId", "==", tenantId),
+        where("examId", "==", exam.id)
+      )
+    ),
+  ]);
+
+  const byStudent: Record<string, ExamResultDoc> = {};
+  resultsSnap.forEach((d) => {
+    const r = d.data() as ExamResultDoc;
+    byStudent[r.studentId] = r;
+  });
+
+  return studentsSnap.docs
+    .map((d) => {
+      const s = d.data() as StudentProfileDoc;
+      return {
+        studentId: s.id,
+        rollNumber: s.rollNumber,
+        name: s.name,
+        result: byStudent[s.id] ?? null,
+      };
+    })
+    .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber));
+}
+
+export async function saveExamMarksRoster(params: {
+  tenantId: string;
+  exam: ExamDoc;
+  markedBy: string;
+  markedByName: string;
+  entries: Array<{
+    studentId: string;
+    studentName: string;
+    rollNumber: string;
+    marksObtained: number;
+    isAbsent: boolean;
+    remarks: string;
+  }>;
+}): Promise<number> {
+  const batch = writeBatch(firestoreDb);
+  const now = new Date().toISOString();
+
+  for (const entry of params.entries) {
+    const marksObtained = entry.isAbsent
+      ? 0
+      : Math.max(0, Math.min(params.exam.maxMarks, Number(entry.marksObtained) || 0));
+    const grade = computeExamGrade(
+      marksObtained,
+      params.exam.maxMarks,
+      params.exam.passMarks,
+      entry.isAbsent
+    );
+    const resultId = buildExamResultId(
+      params.tenantId,
+      params.exam.id,
+      entry.studentId
+    );
+    const ref = doc(firestoreDb, "exam_results", resultId);
+    const docData: ExamResultDoc = {
+      id: resultId,
+      tenantId: params.tenantId,
+      examId: params.exam.id,
+      examTitle: params.exam.title,
+      examDate: params.exam.examDate,
+      subject: params.exam.subject,
+      classId: params.exam.classId,
+      className: params.exam.className,
+      studentId: entry.studentId,
+      studentName: entry.studentName.trim().slice(0, 120),
+      rollNumber: entry.rollNumber.trim().slice(0, 40),
+      marksObtained,
+      maxMarks: params.exam.maxMarks,
+      passMarks: params.exam.passMarks,
+      grade,
+      isAbsent: entry.isAbsent,
+      remarks: entry.remarks.trim().slice(0, 500),
+      markedBy: params.markedBy,
+      markedByName: params.markedByName.trim().slice(0, 120),
+      updatedAt: now,
+    };
+    batch.set(ref, docData, { merge: true });
+  }
+
+  await batch.commit();
+  return params.entries.length;
+}
+
+export async function fetchStudentExamResults(
+  tenantId: string,
+  studentId: string
+): Promise<ExamResultDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "exam_results"),
+      where("tenantId", "==", tenantId),
+      where("studentId", "==", studentId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as ExamResultDoc)
+    .sort((a, b) => b.examDate.localeCompare(a.examDate));
 }
