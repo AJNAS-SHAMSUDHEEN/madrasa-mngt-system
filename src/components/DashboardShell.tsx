@@ -20,6 +20,7 @@ import {
   Briefcase,
   HeartHandshake,
   BarChart3,
+  ShieldAlert,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -97,6 +98,11 @@ export default function DashboardShell({
             label: "Timetable",
             icon: Clock,
           },
+          {
+            href: "/dashboard/student/privacy",
+            label: "Privacy",
+            icon: ShieldCheck,
+          },
         ]
       : userRole === "teacher"
       ? [
@@ -166,6 +172,11 @@ export default function DashboardShell({
             href: "/dashboard/admin/staff",
             label: "Staff",
             icon: UserCog,
+          },
+          {
+            href: "/dashboard/admin/security",
+            label: "Security & DPDP",
+            icon: ShieldAlert,
           },
           {
             href: "/dashboard/teacher",

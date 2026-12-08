@@ -72,14 +72,26 @@ import {
   type TarbiyahRecordDoc,
   type TarbiyahSummary,
 } from "@/lib/tarbiyah-logic";
+import {
+  type AuditAction,
+  type AuditLogDoc,
+  type DpdpRequestDoc,
+  type DpdpRequestStatus,
+  type DpdpRequestType,
+} from "@/lib/security-logic";
 
 export type {
   AnnouncementAudience,
   AnnouncementDoc,
   AnnouncementPriority,
   AnnouncementStatus,
+  AuditAction,
+  AuditLogDoc,
   BehaviourRating,
   DayOfWeek,
+  DpdpRequestDoc,
+  DpdpRequestStatus,
+  DpdpRequestType,
   DuaStatus,
   ExamDoc,
   ExamResultDoc,
@@ -274,7 +286,72 @@ export async function signInParentWithPin(params: {
   if (!syntheticEmail) {
     throw new Error("Please enter a valid Institution Code and mobile number.");
   }
-  return signInWithFirebase(syntheticEmail, params.pin.trim());
+
+  const checkRes = await fetch("/api/auth/parent-pin-guard", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "check",
+      institutionCode: params.institutionCode,
+      mobile: params.mobile,
+    }),
+  }).catch(() => null);
+
+  if (checkRes) {
+    const checkJson = (await checkRes.json().catch(() => null)) as {
+      allowed?: boolean;
+      remainingSeconds?: number;
+    } | null;
+    if (checkJson && checkJson.allowed === false) {
+      const mins = Math.max(1, Math.ceil((checkJson.remainingSeconds || 60) / 60));
+      throw new Error(
+        `Too many failed PIN attempts. Try again in ${mins} minute(s) or ask your Madrasa teacher to reset your PIN.`
+      );
+    }
+  }
+
+  try {
+    const result = await signInWithFirebase(syntheticEmail, params.pin.trim());
+    await fetch("/api/auth/parent-pin-guard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "reset",
+        institutionCode: params.institutionCode,
+        mobile: params.mobile,
+      }),
+    }).catch(() => null);
+    return result;
+  } catch (err) {
+    const failRes = await fetch("/api/auth/parent-pin-guard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "record_failure",
+        institutionCode: params.institutionCode,
+        mobile: params.mobile,
+      }),
+    }).catch(() => null);
+
+    if (failRes) {
+      const failJson = (await failRes.json().catch(() => null)) as {
+        allowed?: boolean;
+        attemptsLeft?: number;
+        remainingSeconds?: number;
+      } | null;
+      if (failJson && failJson.allowed === false) {
+        const mins = Math.max(1, Math.ceil((failJson.remainingSeconds || 60) / 60));
+        throw new Error(
+          `Too many failed PIN attempts. Account locked for ${mins} minute(s).`
+        );
+      }
+      if (failJson && typeof failJson.attemptsLeft === "number") {
+        const baseMsg = err instanceof Error ? err.message : "Invalid PIN.";
+        throw new Error(`${baseMsg} (${failJson.attemptsLeft} attempt(s) left)`);
+      }
+    }
+    throw err;
+  }
 }
 
 export async function sendFirebasePasswordReset(email: string): Promise<void> {
@@ -1070,6 +1147,8 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     "exam_results",
     "timetable_slots",
     "staff_leave_requests",
+    "audit_logs",
+    "dpdp_requests",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1986,4 +2065,105 @@ export async function fetchAllTenantAttendance(
     )
   );
   return snap.docs.map((d) => d.data() as AttendanceRecordDoc);
+}
+
+export async function fetchAuditLogs(tenantId: string): Promise<AuditLogDoc[]> {
+  const snap = await getDocs(
+    query(collection(firestoreDb, "audit_logs"), where("tenantId", "==", tenantId))
+  );
+  return snap.docs
+    .map((d) => d.data() as AuditLogDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function submitDpdpRequest(params: {
+  tenantId: string;
+  parentUid: string;
+  parentName: string;
+  studentId: string;
+  studentName: string;
+  requestType: DpdpRequestType;
+  notes: string;
+}): Promise<DpdpRequestDoc> {
+  const batch = writeBatch(firestoreDb);
+  const now = new Date().toISOString();
+
+  const reqRef = doc(collection(firestoreDb, "dpdp_requests"));
+  const reqDoc: DpdpRequestDoc = {
+    id: reqRef.id,
+    tenantId: params.tenantId,
+    parentUid: params.parentUid,
+    parentName: params.parentName.trim().slice(0, 120),
+    studentId: params.studentId,
+    studentName: params.studentName.trim().slice(0, 120),
+    requestType: params.requestType,
+    status: params.requestType === "consent" ? "granted" : "pending",
+    notes: params.notes.trim().slice(0, 500),
+    processedBy: params.requestType === "consent" ? params.parentUid : "",
+    createdAt: now,
+  };
+  batch.set(reqRef, reqDoc);
+
+  const auditRef = doc(collection(firestoreDb, "audit_logs"));
+  batch.set(auditRef, {
+    id: auditRef.id,
+    tenantId: params.tenantId,
+    action: params.requestType === "consent" ? "dpdp_consent" : "dpdp_erasure",
+    actorUid: params.parentUid,
+    actorName: params.parentName.trim().slice(0, 120),
+    actorRole: "parent",
+    targetId: params.studentId,
+    targetLabel: params.studentName.trim().slice(0, 200),
+    details:
+      params.requestType === "consent"
+        ? "Parental DPDP consent recorded."
+        : `DPDP data erasure requested. ${params.notes.trim().slice(0, 300)}`,
+    createdAt: now,
+  });
+
+  await batch.commit();
+  return reqDoc;
+}
+
+export async function fetchParentDpdpRequests(
+  tenantId: string,
+  parentUid: string
+): Promise<DpdpRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "dpdp_requests"),
+      where("tenantId", "==", tenantId),
+      where("parentUid", "==", parentUid)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as DpdpRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function fetchAllDpdpRequests(
+  tenantId: string
+): Promise<DpdpRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "dpdp_requests"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as DpdpRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function processDpdpRequest(params: {
+  requestId: string;
+  status: "completed" | "rejected";
+  adminUid: string;
+  notes: string;
+}): Promise<void> {
+  await updateDoc(doc(firestoreDb, "dpdp_requests", params.requestId), {
+    status: params.status,
+    processedBy: params.adminUid,
+    notes: params.notes.trim().slice(0, 500),
+  });
 }

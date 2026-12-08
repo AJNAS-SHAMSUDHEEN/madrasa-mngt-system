@@ -360,6 +360,35 @@ service cloud.firestore {
     //   - markedByName: string (required, 1..120 chars)
     //   - updatedAt: string | timestamp (required)
     //
+    // Collection: audit_logs
+    // Document ID: {logId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == logId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - action: string (required, 'fee_reversal' | 'pin_reset' | 'dpdp_consent' | 'dpdp_erasure')
+    //   - actorUid: string (required, 1..128 chars, immutable)
+    //   - actorName: string (required, 1..120 chars)
+    //   - actorRole: string (required, 'institution_admin' | 'teacher' | 'parent' | 'student')
+    //   - targetId: string (required, 1..128 chars)
+    //   - targetLabel: string (required, 1..200 chars)
+    //   - details: string (required, 0..500 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
+    // Collection: dpdp_requests
+    // Document ID: {requestId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == requestId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - parentUid: string (required, 1..128 chars, immutable)
+    //   - parentName: string (required, 1..120 chars)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - requestType: string (required, 'consent' | 'erasure')
+    //   - status: string (required, 'granted' | 'pending' | 'completed' | 'rejected')
+    //   - notes: string (required, 0..500 chars)
+    //   - processedBy: string (required, 0..128 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -1211,6 +1240,49 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.createdAt);
     }
 
+    function isValidAuditLog(data, logId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'action', 'actorUid', 'actorName', 'actorRole',
+          'targetId', 'targetLabel', 'details', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'action', 'actorUid', 'actorName', 'actorRole',
+          'targetId', 'targetLabel', 'details', 'createdAt'
+        ]) &&
+        data.id is string && data.id == logId &&
+        validStringLength('tenantId', 1, 128) &&
+        data.action in ['fee_reversal', 'pin_reset', 'dpdp_consent', 'dpdp_erasure'] &&
+        validStringLength('actorUid', 1, 128) &&
+        validStringLength('actorName', 1, 120) &&
+        data.actorRole in ['institution_admin', 'teacher', 'parent', 'student'] &&
+        validStringLength('targetId', 1, 128) &&
+        validStringLength('targetLabel', 1, 200) &&
+        validStringLength('details', 0, 500) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
+    function isValidDpdpRequest(data, requestId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'parentUid', 'parentName', 'studentId', 'studentName',
+          'requestType', 'status', 'notes', 'processedBy', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'parentUid', 'parentName', 'studentId', 'studentName',
+          'requestType', 'status', 'notes', 'processedBy', 'createdAt'
+        ]) &&
+        data.id is string && data.id == requestId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('parentUid', 1, 128) &&
+        validStringLength('parentName', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        data.requestType in ['consent', 'erasure'] &&
+        data.status in ['granted', 'pending', 'completed', 'rejected'] &&
+        validStringLength('notes', 0, 500) &&
+        validStringLength('processedBy', 0, 128) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -1758,6 +1830,70 @@ service cloud.firestore {
         );
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete tarbiyah records
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 20. Audit Logs
+    match /audit_logs/{logId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId);
+
+      allow create: if isValidAuditLog(request.resource.data, logId) &&
+        isAuthenticated() &&
+        request.resource.data.actorUid == request.auth.uid && (
+          isInstitutionAdmin(request.resource.data.tenantId) ||
+          (
+            isSameTenant(request.resource.data.tenantId) &&
+            userRole() == 'teacher' &&
+            request.resource.data.action == 'pin_reset'
+          ) ||
+          (
+            isSameTenant(request.resource.data.tenantId) &&
+            userRole() == 'parent' &&
+            request.resource.data.action in ['dpdp_consent', 'dpdp_erasure']
+          )
+        );
+
+      allow update: if false;
+
+      // Full tenant deletion cleanup
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 21. DPDP Requests
+    match /dpdp_requests/{requestId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'parent' &&
+          resource.data.parentUid == request.auth.uid
+        );
+
+      allow create: if isValidDpdpRequest(request.resource.data, requestId) &&
+        isAuthenticated() &&
+        request.resource.data.parentUid == request.auth.uid &&
+        isSameTenant(request.resource.data.tenantId) &&
+        userRole() == 'parent' &&
+        isParentOfStudent(request.resource.data.tenantId, request.resource.data.studentId) && (
+          (
+            request.resource.data.requestType == 'consent' &&
+            request.resource.data.status == 'granted'
+          ) ||
+          (
+            request.resource.data.requestType == 'erasure' &&
+            request.resource.data.status == 'pending' &&
+            request.resource.data.processedBy == ''
+          )
+        );
+
+      allow update: if isValidDpdpRequest(request.resource.data, requestId) &&
+        areImmutableFieldsUnchanged([
+          'id', 'tenantId', 'parentUid', 'studentId', 'requestType', 'createdAt'
+        ]) &&
+        isInstitutionAdmin(resource.data.tenantId) &&
+        request.resource.data.status in ['completed', 'rejected'] &&
+        request.resource.data.processedBy == request.auth.uid;
+
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 

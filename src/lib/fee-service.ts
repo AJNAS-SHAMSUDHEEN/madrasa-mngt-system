@@ -800,6 +800,20 @@ export async function reverseVerifiedPayment(params: {
       installments: updatedInstallments,
       updatedAt: now,
     });
+
+    const auditRef = doc(collection(firestoreDb, "audit_logs"));
+    tx.set(auditRef, {
+      id: auditRef.id,
+      tenantId: params.tenantId,
+      action: "fee_reversal",
+      actorUid: params.adminUid,
+      actorName: params.adminName.trim().slice(0, 120),
+      actorRole: "institution_admin",
+      targetId: payment.id,
+      targetLabel: `${record.studentName} (${payment.receiptNumber || payment.id})`,
+      details: `Reversed ₹${payment.amount} payment. Reason: ${params.reason.trim().slice(0, 350)}`,
+      createdAt: now,
+    });
   });
 }
 
