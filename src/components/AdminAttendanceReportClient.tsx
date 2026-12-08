@@ -124,7 +124,7 @@ export default function AdminAttendanceReportClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -134,7 +134,7 @@ export default function AdminAttendanceReportClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <BarChart3 className="h-6 w-6 text-emerald-700" />
+            <BarChart3 className="h-6 w-6 text-brand-primary" />
             Attendance Reports
           </h1>
           <p className="text-sm text-slate-600">
@@ -155,7 +155,7 @@ export default function AdminAttendanceReportClient({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover"
           >
             <Printer className="h-3.5 w-3.5" />
             Print
@@ -181,7 +181,7 @@ export default function AdminAttendanceReportClient({
             disabled={allMonths}
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none"
+            className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 focus:border-brand-primary focus:outline-none"
           />
         </div>
 
@@ -202,7 +202,7 @@ export default function AdminAttendanceReportClient({
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           >
             <option value="all">All Classes</option>
             {classes.map((c) => (
@@ -230,7 +230,7 @@ export default function AdminAttendanceReportClient({
           <div className="mt-1 text-2xl font-extrabold text-emerald-900">
             {overallStats.rate}%
           </div>
-          <div className="text-[11px] text-emerald-700 mt-0.5">
+          <div className="text-[11px] text-brand-primary mt-0.5">
             {overallStats.present + overallStats.late} / {overallStats.total} entries
           </div>
         </div>
@@ -293,7 +293,7 @@ export default function AdminAttendanceReportClient({
                   <td className="px-5 py-3 text-xs text-slate-700">
                     {row.studentCount}
                   </td>
-                  <td className="px-5 py-3 text-xs font-semibold text-emerald-700">
+                  <td className="px-5 py-3 text-xs font-semibold text-brand-primary">
                     {row.present}
                   </td>
                   <td className="px-5 py-3 text-xs font-semibold text-amber-600">
@@ -358,7 +358,7 @@ export default function AdminAttendanceReportClient({
                   <td className="px-5 py-3 text-xs text-slate-600">
                     {row.className}
                   </td>
-                  <td className="px-5 py-3 text-xs font-semibold text-emerald-700">
+                  <td className="px-5 py-3 text-xs font-semibold text-brand-primary">
                     {row.present}
                   </td>
                   <td className="px-5 py-3 text-xs font-semibold text-amber-600">
@@ -388,6 +388,15 @@ export default function AdminAttendanceReportClient({
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-3 text-[11px] text-slate-500">
+        <span>Powered by Madrasati</span>
+        <img
+          src="/brand/logo.png"
+          alt="Madrasati"
+          className="h-5 w-auto"
+        />
       </div>
     </div>
   );

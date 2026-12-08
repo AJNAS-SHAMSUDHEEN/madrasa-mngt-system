@@ -135,6 +135,15 @@ export default function PaymentReceiptModal({
               <strong>Remarks:</strong> {payment.remarks}
             </p>
           )}
+
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Powered by Madrasati</span>
+            <img
+              src="/brand/logo.png"
+              alt="Madrasati"
+              className="h-5 w-auto"
+            />
+          </div>
         </div>
       </div>
     </div>

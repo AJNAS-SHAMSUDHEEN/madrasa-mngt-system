@@ -135,7 +135,7 @@ export default function StudentFeesClient({
             onClick={() => setSelectedChildId("all")}
             className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
               selectedChildId === "all"
-                ? "bg-emerald-700 text-white shadow-sm"
+                ? "bg-brand-primary text-white shadow-sm"
                 : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
             }`}
           >
@@ -148,7 +148,7 @@ export default function StudentFeesClient({
               onClick={() => setSelectedChildId(c.profile.id)}
               className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 selectedChildId === c.profile.id
-                  ? "bg-emerald-700 text-white shadow-sm"
+                  ? "bg-brand-primary text-white shadow-sm"
                   : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
               }`}
             >
@@ -170,7 +170,7 @@ export default function StudentFeesClient({
           </div>
         </div>
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <div className="text-xs font-semibold text-emerald-700">
+          <div className="text-xs font-semibold text-brand-primary">
             {selectedChildId === "all" && children.length > 1
               ? "Combined Paid"
               : "Total Paid"}
@@ -211,7 +211,7 @@ export default function StudentFeesClient({
                 </div>
                 <div className="flex items-center gap-4">
                   <span>Fee: ₹{c.totalFee.toLocaleString("en-IN")}</span>
-                  <span className="text-emerald-700 font-semibold">
+                  <span className="text-brand-primary font-semibold">
                     Paid: ₹{c.totalPaid.toLocaleString("en-IN")}
                   </span>
                   <span

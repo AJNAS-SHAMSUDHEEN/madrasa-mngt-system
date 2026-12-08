@@ -197,7 +197,7 @@ export default function StudentPortalClient({
             onClick={() => setSelectedView("all")}
             className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
               selectedView === "all"
-                ? "bg-emerald-700 text-white shadow-sm"
+                ? "bg-brand-primary text-white shadow-sm"
                 : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
             }`}
           >
@@ -213,7 +213,7 @@ export default function StudentPortalClient({
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                 selectedView === idx
-                  ? "bg-emerald-700 text-white shadow-sm"
+                  ? "bg-brand-primary text-white shadow-sm"
                   : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
               }`}
             >
@@ -228,7 +228,7 @@ export default function StudentPortalClient({
         <div className="space-y-6">
           <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-              <div className="text-xs font-semibold text-emerald-700">
+              <div className="text-xs font-semibold text-brand-primary">
                 Combined Attendance
               </div>
               <div className="mt-1 text-2xl font-extrabold text-emerald-900">
@@ -248,7 +248,7 @@ export default function StudentPortalClient({
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="text-xs font-semibold text-emerald-700">Combined Paid</div>
+              <div className="text-xs font-semibold text-brand-primary">Combined Paid</div>
               <div className="mt-1 text-2xl font-bold text-emerald-900">
                 ₹{familySummary.totalPaid.toLocaleString("en-IN")}
               </div>
@@ -298,7 +298,7 @@ export default function StudentPortalClient({
                   </div>
                   <div>
                     <div className="text-slate-500">Paid</div>
-                    <div className="font-bold text-emerald-700">
+                    <div className="font-bold text-brand-primary">
                       ₹{child.totalPaid.toLocaleString("en-IN")}
                     </div>
                   </div>
@@ -317,11 +317,11 @@ export default function StudentPortalClient({
                 {children[idx]?.hifzSummary.totalEntries > 0 && (
                   <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 px-3 py-2 text-xs text-emerald-900 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <BookOpen className="h-3.5 w-3.5 text-emerald-700" />
+                      <BookOpen className="h-3.5 w-3.5 text-brand-primary" />
                       Hifz/Tilawah: {children[idx].hifzSummary.totalPages} pages
                     </span>
                     {children[idx].hifzSummary.latestSabaq && (
-                      <span className="truncate text-emerald-700">
+                      <span className="truncate text-brand-primary">
                         Sabaq: {children[idx].hifzSummary.latestSabaq}
                       </span>
                     )}
@@ -344,7 +344,7 @@ export default function StudentPortalClient({
                       setSelectedView(idx);
                       setStatusFilter("all");
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
                   >
                     View Attendance &amp; Profile
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -359,7 +359,7 @@ export default function StudentPortalClient({
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              <div className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
                 Attendance Rate
               </div>
               <div className="mt-1 text-3xl font-extrabold text-emerald-900">
@@ -374,7 +374,7 @@ export default function StudentPortalClient({
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-primary">
                 <CheckCircle2 className="h-4 w-4" /> Present
               </div>
               <div className="mt-1 text-2xl font-bold text-slate-900">
@@ -498,7 +498,7 @@ export default function StudentPortalClient({
                     onClick={() => setStatusFilter(status)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition cursor-pointer ${
                       statusFilter === status
-                        ? "bg-emerald-700 text-white"
+                        ? "bg-brand-primary text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -566,7 +566,7 @@ export default function StudentPortalClient({
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
             <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-emerald-700" />
+                <BookOpen className="h-5 w-5 text-brand-primary" />
                 <div>
                   <h2 className="font-bold text-slate-900">Hifz &amp; Tilawah Progress</h2>
                   <p className="text-xs text-slate-500">
@@ -689,7 +689,7 @@ export default function StudentPortalClient({
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
             <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
-                <HeartHandshake className="h-5 w-5 text-emerald-700" />
+                <HeartHandshake className="h-5 w-5 text-brand-primary" />
                 <div>
                   <h2 className="font-bold text-slate-900">
                     Prayer, Dua &amp; Behaviour

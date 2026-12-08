@@ -238,7 +238,7 @@ export default function TeacherTarbiyahClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <HeartHandshake className="h-6 w-6 text-emerald-700" />
+            <HeartHandshake className="h-6 w-6 text-brand-primary" />
             Prayer, Dua &amp; Behaviour
           </h1>
           <p className="text-sm text-slate-600">
@@ -250,7 +250,7 @@ export default function TeacherTarbiyahClient({
           type="button"
           onClick={handleSave}
           disabled={saving || loading || roster.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -269,7 +269,7 @@ export default function TeacherTarbiyahClient({
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
@@ -289,7 +289,7 @@ export default function TeacherTarbiyahClient({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
@@ -311,7 +311,7 @@ export default function TeacherTarbiyahClient({
 
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
         </div>
       ) : roster.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
@@ -380,7 +380,7 @@ export default function TeacherTarbiyahClient({
                               : 0,
                         });
                       }}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     >
                       {SALAH_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -411,7 +411,7 @@ export default function TeacherTarbiyahClient({
                           prayersCompleted: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
 
@@ -427,7 +427,7 @@ export default function TeacherTarbiyahClient({
                       }
                       placeholder="e.g. Dua before eating"
                       maxLength={200}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
 
@@ -442,7 +442,7 @@ export default function TeacherTarbiyahClient({
                           duaStatus: e.target.value as DuaStatus,
                         })
                       }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     >
                       {DUA_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -461,7 +461,7 @@ export default function TeacherTarbiyahClient({
                   }
                   placeholder="Behaviour / Tarbiyah note for parents..."
                   maxLength={500}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                 />
               </div>
             );

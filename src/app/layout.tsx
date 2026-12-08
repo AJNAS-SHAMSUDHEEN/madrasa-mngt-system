@@ -3,17 +3,20 @@ import "./globals.css";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 
 export const viewport: Viewport = {
-  themeColor: "#047857",
+  themeColor: "#4B2E83",
 };
 
 export const metadata: Metadata = {
-  title: "Madrasathi — Multi-Institution Madrasa Management SaaS",
+  title: {
+    default: "Madrasati",
+    template: "%s | Madrasati",
+  },
   description:
-    "Madrasathi is a dedicated multi-institution SaaS platform for Madrasa administration. Simplify daily attendance, fee management, student profiles, and parent access.",
+    "Madrasati is a dedicated multi-institution SaaS platform for Madrasa administration. Simplify daily attendance, Hifz tracking, fee management, student profiles, and parent access.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Madrasathi",
+    title: "Madrasati",
   },
 };
 

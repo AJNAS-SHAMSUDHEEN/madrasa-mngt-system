@@ -70,7 +70,7 @@ export default function RecordPaymentModal({
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Wallet className="h-5 w-5 text-emerald-700" />
+            <Wallet className="h-5 w-5 text-brand-primary" />
             Record Fee Payment
           </div>
           <button
@@ -218,7 +218,7 @@ export default function RecordPaymentModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Save Payment

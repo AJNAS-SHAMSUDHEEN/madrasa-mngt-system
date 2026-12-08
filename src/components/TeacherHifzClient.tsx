@@ -252,7 +252,7 @@ export default function TeacherHifzClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <BookOpen className="h-6 w-6 text-emerald-700" />
+            <BookOpen className="h-6 w-6 text-brand-primary" />
             Hifz &amp; Tilawah Log
           </h1>
           <p className="text-sm text-slate-600">
@@ -264,7 +264,7 @@ export default function TeacherHifzClient({
           type="button"
           onClick={handleSave}
           disabled={saving || loading || roster.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -284,7 +284,7 @@ export default function TeacherHifzClient({
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
@@ -304,14 +304,14 @@ export default function TeacherHifzClient({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
 
         <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-2.5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-emerald-700">Students Logged</p>
+            <p className="text-xs font-medium text-brand-primary">Students Logged</p>
             <p className="text-lg font-bold text-emerald-900">
               {filledCount} / {roster.length}
             </p>
@@ -344,7 +344,7 @@ export default function TeacherHifzClient({
 
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
         </div>
       ) : classes.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
@@ -415,7 +415,7 @@ export default function TeacherHifzClient({
                       }
                       placeholder="e.g. Surah Mulk 1-10"
                       maxLength={200}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
 
@@ -431,7 +431,7 @@ export default function TeacherHifzClient({
                       }
                       placeholder="e.g. Juz 29 p.1-4"
                       maxLength={200}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
 
@@ -447,7 +447,7 @@ export default function TeacherHifzClient({
                       }
                       placeholder="e.g. Juz 30"
                       maxLength={200}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
 
@@ -465,7 +465,7 @@ export default function TeacherHifzClient({
                         updateDraft(student.studentId, { pages: e.target.value })
                       }
                       placeholder="e.g. 1.5"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
                 </div>
@@ -501,7 +501,7 @@ export default function TeacherHifzClient({
                     }
                     placeholder="Usthad remarks / Tajweed notes..."
                     maxLength={500}
-                    className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                   />
                 </div>
               </div>

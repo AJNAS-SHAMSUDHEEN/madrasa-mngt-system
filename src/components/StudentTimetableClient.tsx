@@ -59,7 +59,7 @@ export default function StudentTimetableClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -76,7 +76,7 @@ export default function StudentTimetableClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Clock className="h-6 w-6 text-emerald-700" />
+          <Clock className="h-6 w-6 text-brand-primary" />
           Class Timetable
         </h1>
         <p className="text-sm text-slate-600">
@@ -94,7 +94,7 @@ export default function StudentTimetableClient({
               onClick={() => setSelectedIdx(idx)}
               className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
                 selectedIdx === idx
-                  ? "bg-emerald-700 text-white border-emerald-700"
+                  ? "bg-brand-primary text-white border-brand-primary"
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -125,7 +125,7 @@ export default function StudentTimetableClient({
                   {daySlots.map((slot) => (
                     <div key={slot.id} className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-emerald-700">
+                        <span className="font-mono text-xs font-bold text-brand-primary">
                           {slot.startTime}–{slot.endTime}
                         </span>
                         <span className="text-sm font-bold text-slate-900">

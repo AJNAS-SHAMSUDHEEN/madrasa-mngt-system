@@ -256,7 +256,7 @@ export default function TeacherExamsClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Award className="h-6 w-6 text-emerald-700" />
+          <Award className="h-6 w-6 text-brand-primary" />
           Exams &amp; Marks Entry
         </h1>
         <p className="text-sm text-slate-600">
@@ -282,7 +282,7 @@ export default function TeacherExamsClient({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Half-Yearly Exam 2026"
               maxLength={120}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -293,7 +293,7 @@ export default function TeacherExamsClient({
             <select
               value={classId}
               onChange={(e) => setClassId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -313,7 +313,7 @@ export default function TeacherExamsClient({
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Fiqh & Aqeedah"
               maxLength={120}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -325,7 +325,7 @@ export default function TeacherExamsClient({
               type="date"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -339,7 +339,7 @@ export default function TeacherExamsClient({
               max="1000"
               value={maxMarks}
               onChange={(e) => setMaxMarks(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -353,7 +353,7 @@ export default function TeacherExamsClient({
               max="1000"
               value={passMarks}
               onChange={(e) => setPassMarks(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
@@ -362,7 +362,7 @@ export default function TeacherExamsClient({
           <button
             type="submit"
             disabled={creating || classes.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
           >
             {creating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -391,7 +391,7 @@ export default function TeacherExamsClient({
       {/* Exam Selector & Marks Roster */}
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
         </div>
       ) : exams.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -407,7 +407,7 @@ export default function TeacherExamsClient({
               <select
                 value={selectedExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 {exams.map((ex) => (
                   <option key={ex.id} value={ex.id}>
@@ -444,7 +444,7 @@ export default function TeacherExamsClient({
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={savingMarks || loadingRoster || roster.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
                 >
                   {savingMarks ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -472,7 +472,7 @@ export default function TeacherExamsClient({
 
               {loadingRoster ? (
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+                  <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
                 </div>
               ) : roster.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">
@@ -529,7 +529,7 @@ export default function TeacherExamsClient({
                               }))
                             }
                             placeholder={`0 - ${selectedExam.maxMarks}`}
-                            className="w-28 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none"
+                            className="w-28 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 focus:border-brand-primary focus:outline-none"
                           />
 
                           <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -573,7 +573,7 @@ export default function TeacherExamsClient({
                             }
                             placeholder="Remarks..."
                             maxLength={500}
-                            className="flex-1 min-w-40 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                            className="flex-1 min-w-40 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                           />
                         </div>
                       </div>

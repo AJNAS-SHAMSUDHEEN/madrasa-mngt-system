@@ -109,7 +109,7 @@ export default function TeacherLeaveClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <CalendarCheck className="h-6 w-6 text-emerald-700" />
+            <CalendarCheck className="h-6 w-6 text-brand-primary" />
             Leave Approvals
           </h1>
           <p className="text-sm text-slate-600">
@@ -124,7 +124,7 @@ export default function TeacherLeaveClient({
             onClick={() => setFilter("pending")}
             className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
               filter === "pending"
-                ? "bg-emerald-700 text-white border-emerald-700"
+                ? "bg-brand-primary text-white border-brand-primary"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -135,7 +135,7 @@ export default function TeacherLeaveClient({
             onClick={() => setFilter("all")}
             className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
               filter === "all"
-                ? "bg-emerald-700 text-white border-emerald-700"
+                ? "bg-brand-primary text-white border-brand-primary"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -160,7 +160,7 @@ export default function TeacherLeaveClient({
 
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
         </div>
       ) : visible.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -238,14 +238,14 @@ export default function TeacherLeaveClient({
                       }
                       placeholder="Optional teacher remarks..."
                       maxLength={500}
-                      className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleReview(req, "approved")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

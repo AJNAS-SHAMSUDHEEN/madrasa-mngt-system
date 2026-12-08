@@ -159,7 +159,7 @@ export default function AdminOverviewClient({ tenantId }: AdminOverviewClientPro
           <div className="mt-1 text-2xl font-bold text-slate-900">{stats.totalClasses}</div>
         </div>
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <div className="text-xs font-semibold text-emerald-700">Overall Attendance</div>
+          <div className="text-xs font-semibold text-brand-primary">Overall Attendance</div>
           <div className="mt-1 text-2xl font-bold text-emerald-900">{overallRate}%</div>
         </div>
       </div>
@@ -217,7 +217,7 @@ export default function AdminOverviewClient({ tenantId }: AdminOverviewClientPro
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" /> Add
               </button>
@@ -240,7 +240,7 @@ export default function AdminOverviewClient({ tenantId }: AdminOverviewClientPro
                     {c.schedule || "No schedule"} • {c.teacherName || "Unassigned"}
                   </div>
                 </div>
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-brand-primary">
                   {c.studentCount || 0} students
                 </span>
               </div>
@@ -283,7 +283,7 @@ export default function AdminOverviewClient({ tenantId }: AdminOverviewClientPro
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary cursor-pointer"
               >
                 <Plus className="h-4 w-4" /> Create
               </button>

@@ -79,7 +79,7 @@ export default function ParentAnnouncementsClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -89,7 +89,7 @@ export default function ParentAnnouncementsClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Megaphone className="h-6 w-6 text-emerald-700" />
+            <Megaphone className="h-6 w-6 text-brand-primary" />
             Madrasa Notices &amp; Announcements
           </h1>
           <p className="text-sm text-slate-600">
@@ -111,7 +111,7 @@ export default function ParentAnnouncementsClient({
           onClick={() => setFilterPriority("all")}
           className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
             filterPriority === "all"
-              ? "bg-emerald-700 text-white border-emerald-700"
+              ? "bg-brand-primary text-white border-brand-primary"
               : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
           }`}
         >

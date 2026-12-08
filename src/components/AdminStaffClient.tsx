@@ -162,7 +162,7 @@ export default function AdminStaffClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -171,7 +171,7 @@ export default function AdminStaffClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <UserCog className="h-6 w-6 text-emerald-700" />
+          <UserCog className="h-6 w-6 text-brand-primary" />
           Staff Management
         </h1>
         <p className="text-sm text-slate-600">
@@ -266,7 +266,7 @@ export default function AdminStaffClient({
       {/* Class Assignments */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4 flex items-center gap-2">
-          <Users className="h-4 w-4 text-emerald-700" />
+          <Users className="h-4 w-4 text-brand-primary" />
           <h2 className="text-base font-bold text-slate-900">
             Class Teacher Assignments ({classes.length})
           </h2>
@@ -288,7 +288,7 @@ export default function AdminStaffClient({
                   value={cls.teacherId}
                   disabled={busyId === cls.id}
                   onChange={(e) => handleReassignClass(cls.id, e.target.value)}
-                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                 >
                   {staff
                     .filter((s) => s.status !== "suspended")
@@ -367,14 +367,14 @@ export default function AdminStaffClient({
                       }
                       placeholder="Optional admin notes..."
                       maxLength={500}
-                      className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                     />
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={busyId === req.id}
                         onClick={() => handleReviewLeave(req, "approved")}
-                        className="rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        className="rounded-xl bg-brand-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
                       >
                         Approve
                       </button>

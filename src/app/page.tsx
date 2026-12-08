@@ -21,8 +21,8 @@ import AppLaunchRedirect from "@/components/AppLaunchRedirect";
 
 const FAQS = [
   {
-    q: "What is Madrasathi?",
-    a: "Madrasathi is a simple online platform built for Madrasas to record daily attendance, manage student fees, organize student and teacher details, and manage classes from any phone or computer.",
+    q: "What is Madrasati?",
+    a: "Madrasati is a simple online platform built for Madrasas to record daily attendance, manage student fees, organize student and teacher details, and manage classes from any phone or computer.",
   },
   {
     q: "Can multiple Madrasas use the same platform?",
@@ -44,7 +44,7 @@ const FAQS = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-100 selection:text-emerald-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-brand-primary-soft selection:text-brand-primary">
       <AppLaunchRedirect />
       <PublicNavbar />
 
@@ -55,8 +55,8 @@ export default function HomePage() {
           <div className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-7">
-                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-semibold text-emerald-800 mb-5">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-2 rounded-full bg-brand-primary-soft border border-brand-primary-border px-3.5 py-1 text-xs font-semibold text-brand-primary mb-5">
+                  <Sparkles className="h-3.5 w-3.5 text-brand-accent" />
                   Built for Real-World Madrasas
                 </span>
                 <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
@@ -71,7 +71,7 @@ export default function HomePage() {
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
                   <a
                     href="#contact"
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-emerald-700/20 hover:bg-emerald-800 transition"
+                    className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-6 py-3.5 text-sm font-semibold text-white shadow-md hover:bg-brand-primary-hover transition"
                   >
                     Request a Free Demo
                     <ArrowRight className="h-4 w-4" />
@@ -82,7 +82,7 @@ export default function HomePage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition"
                   >
-                    <MessageCircle className="h-4 w-4 text-emerald-700" />
+                    <MessageCircle className="h-4 w-4 text-brand-primary" />
                     WhatsApp: 8921202909
                   </a>
                   <InstallAppButton variant="outline" label="Install App" />
@@ -90,7 +90,7 @@ export default function HomePage() {
 
                 <p className="mt-4 text-xs text-slate-500">
                   Already have an account?{" "}
-                  <Link href="/login" className="font-semibold text-emerald-700 hover:underline">
+                  <Link href="/login" className="font-semibold text-brand-primary hover:underline">
                     Sign in to your Madrasa workspace →
                   </Link>
                 </p>
@@ -326,19 +326,24 @@ export default function HomePage() {
         {/* CONTACT & DEMO CTA */}
         <section
           id="contact"
-          className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 text-white py-18 sm:py-20"
+          className="bg-gradient-to-br from-brand-primary-dark via-brand-primary to-slate-900 text-white py-18 sm:py-20"
         >
           <div className="mx-auto max-w-4xl px-6 text-center space-y-6">
+            <img
+              src="/brand/logo-white.svg"
+              alt="Madrasati"
+              className="mx-auto h-10 w-auto"
+            />
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               Ready to Simplify Your Madrasa Administration?
             </h2>
-            <p className="mx-auto max-w-xl text-emerald-100/90 text-sm sm:text-base leading-relaxed">
+            <p className="mx-auto max-w-xl text-white/85 text-sm sm:text-base leading-relaxed">
               Call or message us on WhatsApp for a free live demo and guided onboarding for
               your institution.
             </p>
 
-            <div className="inline-flex flex-col sm:flex-row items-center gap-3 rounded-2xl border border-emerald-700/80 bg-emerald-900/60 px-7 py-4">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-200">
+            <div className="inline-flex flex-col sm:flex-row items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-7 py-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-brand-accent-on-purple">
                 Phone / WhatsApp
               </span>
               <a
@@ -352,7 +357,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
               <a
                 href="tel:8921202909"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-emerald-950 shadow-sm hover:bg-emerald-50 transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-brand-primary shadow-sm hover:bg-slate-100 transition"
               >
                 <Phone className="h-4 w-4" />
                 Call for Demo
@@ -361,7 +366,7 @@ export default function HomePage() {
                 href="https://wa.me/8921202909"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-semibold text-white hover:bg-emerald-500 transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-accent px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-brand-accent-hover transition"
               >
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp Us
@@ -374,7 +379,7 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500">
         <div className="mx-auto flex flex-col sm:flex-row max-w-6xl items-center justify-between gap-3 px-6">
-          <span>Madrasathi — Madrasa Management Platform</span>
+          <span>Madrasati — Madrasa Management Platform</span>
           <span>Phone / WhatsApp: 8921202909</span>
         </div>
       </footer>

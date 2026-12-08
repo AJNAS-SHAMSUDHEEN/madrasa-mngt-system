@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
-import { ClipboardCheck, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import InstallAppButton from "@/components/InstallAppButton";
 import { firebaseAuth } from "@/lib/firebase";
 import { getRoleDashboardPath, loadSessionForUid } from "@/lib/firestore-service";
@@ -40,10 +40,11 @@ export default function PublicNavbar() {
           href="/"
           className="flex items-center gap-2.5 font-bold text-base sm:text-lg text-slate-900 tracking-tight"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm shrink-0">
-            <ClipboardCheck className="h-5 w-5" />
-          </span>
-          <span>Madrasathi</span>
+          <img
+            src="/brand/logo.svg"
+            alt="Madrasati"
+            className="h-9 w-auto"
+          />
         </Link>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
@@ -51,7 +52,7 @@ export default function PublicNavbar() {
             <a
               key={link.href}
               href={link.href}
-              className="hover:text-emerald-700 transition-colors"
+              className="hover:text-brand-primary transition-colors"
             >
               {link.label}
             </a>
@@ -68,7 +69,7 @@ export default function PublicNavbar() {
           </Link>
           <a
             href="#contact"
-            className="inline-flex items-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 transition"
+            className="inline-flex items-center rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-primary-hover transition"
           >
             Request Demo
           </a>
@@ -109,7 +110,7 @@ export default function PublicNavbar() {
             <a
               href="#contact"
               onClick={() => setOpen(false)}
-              className="flex-1 text-center rounded-xl bg-emerald-700 py-2 text-sm font-semibold text-white"
+              className="flex-1 text-center rounded-xl bg-brand-primary py-2 text-sm font-semibold text-white"
             >
               Request Demo
             </a>

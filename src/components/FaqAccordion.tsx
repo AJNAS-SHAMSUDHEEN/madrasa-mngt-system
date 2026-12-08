@@ -27,7 +27,7 @@ export default function FaqAccordion({ items }: { items: FaqItem[] }) {
               </span>
               <ChevronDown
                 className={`h-5 w-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                  isOpen ? "rotate-180 text-emerald-700" : ""
+                  isOpen ? "rotate-180 text-brand-primary" : ""
                 }`}
               />
             </button>

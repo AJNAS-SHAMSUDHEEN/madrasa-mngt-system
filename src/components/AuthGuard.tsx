@@ -67,9 +67,16 @@ export default function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
 
   if (checking || !session) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500 gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Connecting to Firebase workspace...
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-sm text-slate-600 gap-3">
+        <img
+          src="/brand/mark.svg"
+          alt="Madrasati"
+          className="h-12 w-auto animate-pulse"
+        />
+        <div className="flex items-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin text-brand-primary" />
+          <span>Loading Madrasati workspace...</span>
+        </div>
       </div>
     );
   }

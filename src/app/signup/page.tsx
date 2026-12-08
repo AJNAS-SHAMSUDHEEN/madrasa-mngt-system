@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ClipboardCheck, Loader2, Building2 } from "lucide-react";
+import { Loader2, Building2 } from "lucide-react";
 import { signUpInstitutionWorkspace } from "@/lib/firestore-service";
 
 export default function SignupPage() {
   const router = useRouter();
+  useEffect(() => {
+    document.title = "Create Workspace | Madrasati";
+  }, []);
   const [organizationName, setOrganizationName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -43,11 +46,12 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2 font-bold text-xl text-slate-900">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-              <ClipboardCheck className="h-5 w-5" />
-            </span>
-            Madrasathi
+          <Link href="/" className="inline-flex justify-center">
+            <img
+              src="/brand/logo-tagline.svg"
+              alt="Madrasati"
+              className="mx-auto h-14 w-auto"
+            />
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900">
             Create your institution workspace
@@ -147,7 +151,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 transition cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-primary-hover disabled:opacity-60 transition cursor-pointer"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Create Workspace
@@ -155,7 +159,7 @@ export default function SignupPage() {
 
           <p className="text-center text-xs text-slate-500 pt-1">
             Already have an account?{" "}
-            <Link href="/login" className="font-semibold text-emerald-600 hover:underline">
+            <Link href="/login" className="font-semibold text-brand-primary hover:underline">
               Sign in
             </Link>
           </p>

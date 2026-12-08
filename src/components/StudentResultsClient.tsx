@@ -100,7 +100,7 @@ export default function StudentResultsClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -118,7 +118,7 @@ export default function StudentResultsClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Award className="h-6 w-6 text-emerald-700" />
+            <Award className="h-6 w-6 text-brand-primary" />
             Exams &amp; Report Card
           </h1>
           <p className="text-sm text-slate-600">
@@ -146,7 +146,7 @@ export default function StudentResultsClient({
               onClick={() => setSelectedIdx(idx)}
               className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
                 selectedIdx === idx
-                  ? "bg-emerald-700 text-white border-emerald-700"
+                  ? "bg-brand-primary text-white border-brand-primary"
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -160,7 +160,7 @@ export default function StudentResultsClient({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5 print:border-0 print:shadow-none">
         <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-brand-primary">
               {tenantName} • Official Report Card
             </p>
             <h2 className="text-xl font-bold text-slate-900 mt-1">
@@ -238,13 +238,22 @@ export default function StudentResultsClient({
             </table>
           </div>
         )}
+
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Powered by Madrasati</span>
+          <img
+            src="/brand/logo.png"
+            alt="Madrasati"
+            className="h-5 w-auto"
+          />
+        </div>
       </div>
 
       {/* Upcoming Exams */}
       {upcomingExams.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 print:hidden">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-emerald-700" />
+            <Calendar className="h-4 w-4 text-brand-primary" />
             Upcoming Scheduled Exams
           </h3>
           <div className="grid gap-2 sm:grid-cols-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -225,26 +226,32 @@ export default function DashboardShell({
           },
         ];
 
+  useEffect(() => {
+    const activeItem = navItems.find((item) => item.href === pathname);
+    document.title = activeItem ? `${activeItem.label} | Madrasati` : "Madrasati";
+  }, [pathname, navItems]);
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 border-r border-slate-200 bg-white flex-col justify-between">
         <div>
           <div className="p-5 border-b border-slate-100">
-            <Link href="/" className="flex items-center gap-2 font-bold text-base text-slate-900">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
-                <ClipboardCheck className="h-4 w-4" />
-              </span>
-              Madrasathi
+            <Link href="/" className="inline-flex items-center">
+              <img
+                src="/brand/logo.svg"
+                alt="Madrasati"
+                className="h-8 w-auto"
+              />
             </Link>
             <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 truncate">
-                <Building2 className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+                <Building2 className="h-3.5 w-3.5 text-brand-primary shrink-0" />
                 <span className="truncate">{tenantName}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
                 <span>{ROLE_LABELS[userRole]}</span>
-                <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold uppercase text-emerald-800">
+                <span className="rounded bg-brand-accent px-1.5 py-0.5 font-bold uppercase text-slate-950">
                   {plan}
                 </span>
               </div>
@@ -261,7 +268,7 @@ export default function DashboardShell({
                   href={item.href}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                     active
-                      ? "bg-emerald-50 text-emerald-800 font-semibold"
+                      ? "bg-brand-primary-soft text-brand-primary font-semibold"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -294,9 +301,11 @@ export default function DashboardShell({
       {/* Mobile Top App Bar */}
       <header className="md:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white shrink-0">
-            <ClipboardCheck className="h-4 w-4" />
-          </span>
+          <img
+            src="/brand/mark.svg"
+            alt="Madrasati"
+            className="h-8 w-auto shrink-0"
+          />
           <div className="min-w-0">
             <p className="text-sm font-bold text-slate-900 truncate">{tenantName}</p>
             <p className="text-[11px] text-slate-500 truncate">
@@ -331,7 +340,7 @@ export default function DashboardShell({
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-1 rounded-xl px-4 py-1.5 text-[11px] font-semibold transition ${
-                active ? "text-emerald-700 bg-emerald-50" : "text-slate-500"
+                active ? "text-brand-primary bg-brand-primary-soft" : "text-slate-500"
               }`}
             >
               <Icon className="h-4 w-4" />

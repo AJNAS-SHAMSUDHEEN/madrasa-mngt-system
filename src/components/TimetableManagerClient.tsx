@@ -199,7 +199,7 @@ export default function TimetableManagerClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Clock className="h-6 w-6 text-emerald-700" />
+            <Clock className="h-6 w-6 text-brand-primary" />
             Weekly Timetable
           </h1>
           <p className="text-sm text-slate-600">
@@ -215,7 +215,7 @@ export default function TimetableManagerClient({
             onClick={() => setViewMode("class")}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
               viewMode === "class"
-                ? "bg-emerald-700 text-white border-emerald-700"
+                ? "bg-brand-primary text-white border-brand-primary"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -226,7 +226,7 @@ export default function TimetableManagerClient({
             onClick={() => setViewMode("teacher")}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
               viewMode === "teacher"
-                ? "bg-emerald-700 text-white border-emerald-700"
+                ? "bg-brand-primary text-white border-brand-primary"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -251,7 +251,7 @@ export default function TimetableManagerClient({
               <select
                 value={formClassId}
                 onChange={(e) => setFormClassId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -269,7 +269,7 @@ export default function TimetableManagerClient({
                 <select
                   value={formTeacherId}
                   onChange={(e) => setFormTeacherId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
                 >
                   {teachers.map((t) => (
                     <option key={t.uid} value={t.uid}>
@@ -287,7 +287,7 @@ export default function TimetableManagerClient({
               <select
                 value={dayOfWeek}
                 onChange={(e) => setDayOfWeek(e.target.value as DayOfWeek)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 {WEEK_DAYS.map((d) => (
                   <option key={d.value} value={d.value}>
@@ -307,7 +307,7 @@ export default function TimetableManagerClient({
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Quran & Tajweed"
                 maxLength={120}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -319,7 +319,7 @@ export default function TimetableManagerClient({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -331,7 +331,7 @@ export default function TimetableManagerClient({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -345,7 +345,7 @@ export default function TimetableManagerClient({
                 onChange={(e) => setRoom(e.target.value)}
                 placeholder="e.g. Hall 1"
                 maxLength={60}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
           </div>
@@ -354,7 +354,7 @@ export default function TimetableManagerClient({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -389,7 +389,7 @@ export default function TimetableManagerClient({
             <select
               value={filterClassId}
               onChange={(e) => setFilterClassId(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             >
               <option value="all">All Classes</option>
               {classes.map((c) => (
@@ -408,7 +408,7 @@ export default function TimetableManagerClient({
               <select
                 value={filterTeacherId}
                 onChange={(e) => setFilterTeacherId(e.target.value)}
-                className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 <option value="all">All Teachers</option>
                 {teachers.map((t) => (
@@ -425,7 +425,7 @@ export default function TimetableManagerClient({
       {/* Weekly Schedule */}
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+          <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
@@ -454,7 +454,7 @@ export default function TimetableManagerClient({
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-emerald-700">
+                            <span className="font-mono text-xs font-bold text-brand-primary">
                               {slot.startTime}–{slot.endTime}
                             </span>
                             <span className="text-sm font-bold text-slate-900 truncate">

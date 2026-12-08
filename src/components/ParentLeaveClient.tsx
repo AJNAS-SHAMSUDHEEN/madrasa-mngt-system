@@ -118,7 +118,7 @@ export default function ParentLeaveClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -127,7 +127,7 @@ export default function ParentLeaveClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <CalendarCheck className="h-6 w-6 text-emerald-700" />
+          <CalendarCheck className="h-6 w-6 text-brand-primary" />
           Apply for Leave
         </h1>
         <p className="text-sm text-slate-600">
@@ -150,7 +150,7 @@ export default function ParentLeaveClient({
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 {children.map((c) => (
                   <option key={c.profile.id} value={c.profile.id}>
@@ -172,7 +172,7 @@ export default function ParentLeaveClient({
                   setFromDate(val);
                   if (toDate < val) setToDate(val);
                 }}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -185,7 +185,7 @@ export default function ParentLeaveClient({
                 min={fromDate}
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               />
             </div>
           </div>
@@ -200,7 +200,7 @@ export default function ParentLeaveClient({
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Fever / Family trip / Medical appointment"
               maxLength={500}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -222,7 +222,7 @@ export default function ParentLeaveClient({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

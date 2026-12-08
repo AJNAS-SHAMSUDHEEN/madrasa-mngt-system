@@ -92,7 +92,7 @@ export default function TeacherMyLeaveClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Briefcase className="h-6 w-6 text-emerald-700" />
+          <Briefcase className="h-6 w-6 text-brand-primary" />
           My Staff Leave
         </h1>
         <p className="text-sm text-slate-600">
@@ -114,7 +114,7 @@ export default function TeacherMyLeaveClient({
             <select
               value={leaveType}
               onChange={(e) => setLeaveType(e.target.value as StaffLeaveType)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             >
               <option value="casual">Casual</option>
               <option value="sick">Sick</option>
@@ -135,7 +135,7 @@ export default function TeacherMyLeaveClient({
                 setFromDate(v);
                 if (toDate < v) setToDate(v);
               }}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -148,7 +148,7 @@ export default function TeacherMyLeaveClient({
               min={fromDate}
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
@@ -163,7 +163,7 @@ export default function TeacherMyLeaveClient({
             onChange={(e) => setReason(e.target.value)}
             placeholder="Reason for leave..."
             maxLength={500}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           />
         </div>
 
@@ -185,7 +185,7 @@ export default function TeacherMyLeaveClient({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -203,7 +203,7 @@ export default function TeacherMyLeaveClient({
         </h2>
         {loading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
           </div>
         ) : requests.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">

@@ -110,7 +110,7 @@ export default function AdminSecurityClient({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-7 w-7 animate-spin text-emerald-700" />
+        <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
       </div>
     );
   }
@@ -119,7 +119,7 @@ export default function AdminSecurityClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <ShieldAlert className="h-6 w-6 text-emerald-700" />
+          <ShieldAlert className="h-6 w-6 text-brand-primary" />
           Security Audit Log &amp; DPDP Compliance
         </h1>
         <p className="text-sm text-slate-600">
@@ -198,7 +198,7 @@ export default function AdminSecurityClient({
                       type="button"
                       disabled={busyId === req.id}
                       onClick={() => handleProcessDpdp(req, "completed")}
-                      className="rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                      className="rounded-xl bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
                     >
                       Complete Erasure
                     </button>
@@ -222,7 +222,7 @@ export default function AdminSecurityClient({
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-emerald-700" />
+            <History className="h-4 w-4 text-brand-primary" />
             <h2 className="text-base font-bold text-slate-900">
               Audit Log ({filteredLogs.length})
             </h2>
@@ -233,7 +233,7 @@ export default function AdminSecurityClient({
             onChange={(e) =>
               setActionFilter(e.target.value as "all" | AuditAction)
             }
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-brand-primary focus:outline-none"
           >
             <option value="all">All Actions</option>
             <option value="fee_reversal">Fee Reversals</option>

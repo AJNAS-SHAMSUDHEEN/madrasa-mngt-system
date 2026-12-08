@@ -155,7 +155,7 @@ export default function AnnouncementsManagerClient({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Megaphone className="h-6 w-6 text-emerald-700" />
+          <Megaphone className="h-6 w-6 text-brand-primary" />
           Announcements &amp; Notices
         </h1>
         <p className="text-sm text-slate-600">
@@ -183,7 +183,7 @@ export default function AnnouncementsManagerClient({
                 onChange={(e) =>
                   setAudience(e.target.value as AnnouncementAudience)
                 }
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 <option value="all">All Madrasa (Every Parent)</option>
                 <option value="class">Specific Class</option>
@@ -208,7 +208,7 @@ export default function AnnouncementsManagerClient({
               <select
                 value={classId}
                 onChange={(e) => setClassId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
               >
                 {classes.length === 0 ? (
                   <option value="">No classes available</option>
@@ -232,7 +232,7 @@ export default function AnnouncementsManagerClient({
               onChange={(e) =>
                 setPriority(e.target.value as AnnouncementPriority)
               }
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
             >
               <option value="normal">Normal</option>
               <option value="important">Important</option>
@@ -251,7 +251,7 @@ export default function AnnouncementsManagerClient({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Holiday Notice / Ramadan Schedule / Exam Dates"
             maxLength={160}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           />
         </div>
 
@@ -265,7 +265,7 @@ export default function AnnouncementsManagerClient({
             onChange={(e) => setBody(e.target.value)}
             placeholder="Write the notice details (English or Malayalam)..."
             maxLength={2000}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-primary focus:outline-none"
           />
         </div>
 
@@ -287,7 +287,7 @@ export default function AnnouncementsManagerClient({
           <button
             type="submit"
             disabled={submitting || (!isAdmin && classes.length === 0)}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -307,7 +307,7 @@ export default function AnnouncementsManagerClient({
 
         {loading ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-primary" />
           </div>
         ) : announcements.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">

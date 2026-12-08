@@ -182,7 +182,7 @@ export default function TeacherAttendanceClient({
         <button
           onClick={handleSave}
           disabled={saving || roster.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-primary disabled:opacity-50 transition cursor-pointer"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save Attendance
@@ -197,7 +197,7 @@ export default function TeacherAttendanceClient({
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-primary focus:outline-none"
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
@@ -217,7 +217,7 @@ export default function TeacherAttendanceClient({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function TeacherAttendanceClient({
                         }))
                       }
                       placeholder="Optional remark..."
-                      className="w-full sm:w-48 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none"
+                      className="w-full sm:w-48 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:border-brand-primary focus:outline-none"
                     />
                   </div>
                 </div>
