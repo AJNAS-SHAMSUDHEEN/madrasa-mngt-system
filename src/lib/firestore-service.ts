@@ -1975,3 +1975,15 @@ export async function saveTarbiyahRoster(params: {
   await batch.commit();
   return params.entries.length;
 }
+
+export async function fetchAllTenantAttendance(
+  tenantId: string
+): Promise<AttendanceRecordDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "attendance_records"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs.map((d) => d.data() as AttendanceRecordDoc);
+}

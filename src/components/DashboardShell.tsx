@@ -19,6 +19,7 @@ import {
   UserCog,
   Briefcase,
   HeartHandshake,
+  BarChart3,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -155,6 +156,11 @@ export default function DashboardShell({
             href: "/dashboard/admin",
             label: "Overview",
             icon: Shield,
+          },
+          {
+            href: "/dashboard/admin/attendance",
+            label: "Attendance Reports",
+            icon: BarChart3,
           },
           {
             href: "/dashboard/admin/staff",
