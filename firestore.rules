@@ -322,6 +322,24 @@ service cloud.firestore {
     //   - room: string (required, 0..60 chars)
     //   - createdAt: string | timestamp (required, immutable)
     //
+    // Collection: staff_leave_requests
+    // Document ID: {requestId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == requestId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - teacherId: string (required, 1..128 chars, immutable)
+    //   - teacherName: string (required, 1..120 chars)
+    //   - fromDate: string (required, YYYY-MM-DD, 10 chars, immutable)
+    //   - toDate: string (required, YYYY-MM-DD, 10 chars, >= fromDate, immutable)
+    //   - leaveType: string (required, 'casual' | 'sick' | 'emergency' | 'other')
+    //   - reason: string (required, 1..500 chars)
+    //   - status: string (required, 'pending' | 'approved' | 'rejected')
+    //   - reviewedBy: string (required, 0..128 chars)
+    //   - reviewedByName: string (required, 0..120 chars)
+    //   - reviewNotes: string (required, 0..500 chars)
+    //   - reviewedAt: string (required, 0..40 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -620,6 +638,33 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.createdAt);
     }
 
+    function isValidStaffLeaveRequest(data, requestId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id == requestId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        isValidIsoDateOnly(data.fromDate) &&
+        isValidIsoDateOnly(data.toDate) && data.toDate >= data.fromDate &&
+        data.leaveType in ['casual', 'sick', 'emergency', 'other'] &&
+        validStringLength('reason', 1, 500) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        validStringLength('reviewedBy', 0, 128) &&
+        validStringLength('reviewedByName', 0, 120) &&
+        validStringLength('reviewNotes', 0, 500) &&
+        validStringLength('reviewedAt', 0, 40) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     function isValidHifzRecord(data, recordId) {
       return hasRequiredFields([
           'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
@@ -673,6 +718,33 @@ service cloud.firestore {
         data.endTime > data.startTime &&
         validStringLength('subject', 1, 120) &&
         validStringLength('room', 0, 60) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
+    function isValidStaffLeaveRequest(data, requestId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id == requestId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        isValidIsoDateOnly(data.fromDate) &&
+        isValidIsoDateOnly(data.toDate) && data.toDate >= data.fromDate &&
+        data.leaveType in ['casual', 'sick', 'emergency', 'other'] &&
+        validStringLength('reason', 1, 500) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        validStringLength('reviewedBy', 0, 128) &&
+        validStringLength('reviewedByName', 0, 120) &&
+        validStringLength('reviewNotes', 0, 500) &&
+        validStringLength('reviewedAt', 0, 40) &&
         isValidTimestampOrDateString(data.createdAt);
     }
 
@@ -1002,6 +1074,33 @@ service cloud.firestore {
         data.endTime > data.startTime &&
         validStringLength('subject', 1, 120) &&
         validStringLength('room', 0, 60) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
+    function isValidStaffLeaveRequest(data, requestId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'teacherId', 'teacherName',
+          'fromDate', 'toDate', 'leaveType', 'reason', 'status',
+          'reviewedBy', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id == requestId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        isValidIsoDateOnly(data.fromDate) &&
+        isValidIsoDateOnly(data.toDate) && data.toDate >= data.fromDate &&
+        data.leaveType in ['casual', 'sick', 'emergency', 'other'] &&
+        validStringLength('reason', 1, 500) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        validStringLength('reviewedBy', 0, 128) &&
+        validStringLength('reviewedByName', 0, 120) &&
+        validStringLength('reviewNotes', 0, 500) &&
+        validStringLength('reviewedAt', 0, 40) &&
         isValidTimestampOrDateString(data.createdAt);
     }
 
@@ -1496,6 +1595,37 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() ||
         isInstitutionAdmin(resource.data.tenantId) ||
         isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId);
+    }
+
+    // 18. Staff Leave Requests
+    match /staff_leave_requests/{requestId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'teacher' &&
+          resource.data.teacherId == request.auth.uid
+        );
+
+      allow create: if isValidStaffLeaveRequest(request.resource.data, requestId) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.reviewedBy == '' &&
+        request.resource.data.reviewedByName == '' &&
+        request.resource.data.reviewNotes == '' &&
+        request.resource.data.reviewedAt == '' &&
+        request.resource.data.teacherId == request.auth.uid &&
+        isSameTenant(request.resource.data.tenantId) &&
+        userRole() == 'teacher';
+
+      allow update: if isValidStaffLeaveRequest(request.resource.data, requestId) &&
+        areImmutableFieldsUnchanged([
+          'id', 'tenantId', 'teacherId', 'fromDate', 'toDate', 'createdAt'
+        ]) &&
+        request.resource.data.status in ['approved', 'rejected'] &&
+        request.resource.data.reviewedBy == request.auth.uid &&
+        isInstitutionAdmin(resource.data.tenantId);
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete staff leave requests
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 
     // Default deny all other paths

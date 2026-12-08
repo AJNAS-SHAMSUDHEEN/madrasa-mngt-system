@@ -195,6 +195,22 @@
         { "fieldPath": "tenantId", "order": "ASCENDING" },
         { "fieldPath": "teacherId", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "staff_leave_requests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tenantId", "order": "ASCENDING" },
+        { "fieldPath": "teacherId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "staff_leave_requests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tenantId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

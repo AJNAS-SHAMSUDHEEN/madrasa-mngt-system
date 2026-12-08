@@ -57,6 +57,11 @@ import {
   type DayOfWeek,
   type TimetableSlotDoc,
 } from "@/lib/timetable-logic";
+import {
+  type StaffLeaveRequestDoc,
+  type StaffLeaveStatus,
+  type StaffLeaveType,
+} from "@/lib/staff-logic";
 
 export type {
   AnnouncementAudience,
@@ -73,6 +78,9 @@ export type {
   HifzTrackType,
   LeaveRequestDoc,
   LeaveStatus,
+  StaffLeaveRequestDoc,
+  StaffLeaveStatus,
+  StaffLeaveType,
   TimetableSlotDoc,
 };
 
@@ -1032,6 +1040,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     "exams",
     "exam_results",
     "timetable_slots",
+    "staff_leave_requests",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1713,4 +1722,107 @@ export async function fetchTenantTeachers(
         (u.role === "teacher" || u.role === "institution_admin")
     )
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function fetchAllTenantStaff(tenantId: string): Promise<AppUser[]> {
+  const snap = await getDocs(
+    query(collection(firestoreDb, "users"), where("tenantId", "==", tenantId))
+  );
+  return snap.docs
+    .map((d) => d.data() as AppUser)
+    .filter((u) => u.role === "teacher" || u.role === "institution_admin")
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function reassignClassTeacher(
+  classId: string,
+  teacherId: string,
+  teacherName: string
+): Promise<void> {
+  await updateDoc(doc(firestoreDb, "classes", classId), {
+    teacherId,
+    teacherName: teacherName.trim().slice(0, 120),
+  });
+}
+
+export async function submitStaffLeaveRequest(params: {
+  tenantId: string;
+  teacherId: string;
+  teacherName: string;
+  fromDate: string;
+  toDate: string;
+  leaveType: StaffLeaveType;
+  reason: string;
+}): Promise<StaffLeaveRequestDoc> {
+  expandDateRange(params.fromDate, params.toDate);
+  const cleanReason = params.reason.trim().slice(0, 500);
+  if (!cleanReason) {
+    throw new Error("Please enter a reason for the leave request.");
+  }
+
+  const ref = doc(collection(firestoreDb, "staff_leave_requests"));
+  const docData: StaffLeaveRequestDoc = {
+    id: ref.id,
+    tenantId: params.tenantId,
+    teacherId: params.teacherId,
+    teacherName: params.teacherName.trim().slice(0, 120),
+    fromDate: params.fromDate,
+    toDate: params.toDate,
+    leaveType: params.leaveType,
+    reason: cleanReason,
+    status: "pending",
+    reviewedBy: "",
+    reviewedByName: "",
+    reviewNotes: "",
+    reviewedAt: "",
+    createdAt: new Date().toISOString(),
+  };
+  await setDoc(ref, docData);
+  return docData;
+}
+
+export async function fetchMyStaffLeaveRequests(
+  tenantId: string,
+  teacherId: string
+): Promise<StaffLeaveRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "staff_leave_requests"),
+      where("tenantId", "==", tenantId),
+      where("teacherId", "==", teacherId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as StaffLeaveRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function fetchAllStaffLeaveRequests(
+  tenantId: string
+): Promise<StaffLeaveRequestDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "staff_leave_requests"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as StaffLeaveRequestDoc)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function reviewStaffLeaveRequest(params: {
+  requestId: string;
+  status: "approved" | "rejected";
+  reviewerUid: string;
+  reviewerName: string;
+  reviewNotes: string;
+}): Promise<void> {
+  await updateDoc(doc(firestoreDb, "staff_leave_requests", params.requestId), {
+    status: params.status,
+    reviewedBy: params.reviewerUid,
+    reviewedByName: params.reviewerName.trim().slice(0, 120),
+    reviewNotes: params.reviewNotes.trim().slice(0, 500),
+    reviewedAt: new Date().toISOString(),
+  });
 }

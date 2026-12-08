@@ -16,6 +16,8 @@ import {
   CalendarCheck,
   Award,
   Clock,
+  UserCog,
+  Briefcase,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -136,12 +138,22 @@ export default function DashboardShell({
             label: "Timetable",
             icon: Clock,
           },
+          {
+            href: "/dashboard/teacher/my-leave",
+            label: "My Leave",
+            icon: Briefcase,
+          },
         ]
       : [
           {
             href: "/dashboard/admin",
             label: "Overview",
             icon: Shield,
+          },
+          {
+            href: "/dashboard/admin/staff",
+            label: "Staff",
+            icon: UserCog,
           },
           {
             href: "/dashboard/teacher",
