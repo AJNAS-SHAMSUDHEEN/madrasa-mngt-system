@@ -17,6 +17,7 @@ import {
   ArrowRight,
   AlertTriangle,
   Megaphone,
+  HeartHandshake,
 } from "lucide-react";
 import {
   AnnouncementDoc,
@@ -681,6 +682,101 @@ export default function StudentPortalClient({
                   </table>
                 </div>
               </>
+            )}
+          </div>
+
+          {/* Prayer, Dua & Behaviour Log */}
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HeartHandshake className="h-5 w-5 text-emerald-700" />
+                <div>
+                  <h2 className="font-bold text-slate-900">
+                    Prayer, Dua &amp; Behaviour
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Daily Salah, Dua memorization, and Usthad behaviour observations
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-semibold text-emerald-800">
+                  Avg {current.tarbiyahSummary.avgPrayersPerDay} / 5 prayers
+                </span>
+                <span className="rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 font-semibold text-sky-800">
+                  {current.tarbiyahSummary.duasMemorizedCount} Duas memorized
+                </span>
+              </div>
+            </div>
+
+            {current.tarbiyahRecords.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                No Prayer, Dua, or Behaviour logs recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th className="px-5 py-3">Date</th>
+                      <th className="px-5 py-3">Salah</th>
+                      <th className="px-5 py-3">Dua</th>
+                      <th className="px-5 py-3">Behaviour</th>
+                      <th className="px-5 py-3">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {current.tarbiyahRecords.slice(0, 20).map((rec) => (
+                      <tr key={rec.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
+                          {rec.date}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-slate-700">
+                          {rec.salahStatus === "all_five"
+                            ? "All 5 Prayers"
+                            : rec.salahStatus === "partial"
+                            ? `${rec.prayersCompleted} / 5 Prayers`
+                            : rec.salahStatus === "missed"
+                            ? "Missed"
+                            : "—"}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-slate-700">
+                          {rec.duaTopic ? (
+                            <div>
+                              <span className="font-semibold">{rec.duaTopic}</span>{" "}
+                              <span className="text-slate-500 capitalize">
+                                ({rec.duaStatus.replace("_", " ")})
+                              </span>
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="px-5 py-3">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              rec.behaviour === "exemplary"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : rec.behaviour === "good"
+                                ? "bg-sky-100 text-sky-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {rec.behaviour === "needs_guidance"
+                              ? "Needs Guidance"
+                              : rec.behaviour === "exemplary"
+                              ? "Exemplary"
+                              : "Good"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-xs text-slate-500">
+                          {rec.behaviourNote || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </>

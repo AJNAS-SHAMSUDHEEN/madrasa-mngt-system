@@ -18,6 +18,7 @@ import {
   Clock,
   UserCog,
   Briefcase,
+  HeartHandshake,
 } from "lucide-react";
 import { signOutFirebase, type UserRole } from "@/lib/firestore-service";
 import InstallAppButton from "@/components/InstallAppButton";
@@ -109,6 +110,11 @@ export default function DashboardShell({
             icon: BookOpen,
           },
           {
+            href: "/dashboard/teacher/tarbiyah",
+            label: "Prayer & Behaviour",
+            icon: HeartHandshake,
+          },
+          {
             href: "/dashboard/teacher/students",
             label: "Students",
             icon: Users,
@@ -164,6 +170,11 @@ export default function DashboardShell({
             href: "/dashboard/teacher/hifz",
             label: "Hifz / Tilawah",
             icon: BookOpen,
+          },
+          {
+            href: "/dashboard/teacher/tarbiyah",
+            label: "Prayer & Behaviour",
+            icon: HeartHandshake,
           },
           {
             href: "/dashboard/teacher/students",

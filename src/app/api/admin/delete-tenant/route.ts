@@ -9,6 +9,7 @@ import {
 const TENANT_COLLECTIONS = [
   "attendance_records",
   "hifz_records",
+  "tarbiyah_records",
   "announcements",
   "leave_requests",
   "exams",

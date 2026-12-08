@@ -340,6 +340,26 @@ service cloud.firestore {
     //   - reviewedAt: string (required, 0..40 chars)
     //   - createdAt: string | timestamp (required, immutable)
     //
+    // Collection: tarbiyah_records
+    // Document ID: {recordId} (${tenantId}_${classId}_${studentId}_${date})
+    // Fields:
+    //   - id: string (required, == recordId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - studentId: string (required, 1..128 chars, immutable)
+    //   - studentName: string (required, 1..120 chars)
+    //   - date: string (required, YYYY-MM-DD, 10 chars, immutable)
+    //   - salahStatus: string (required, 'all_five' | 'partial' | 'missed' | 'not_checked')
+    //   - prayersCompleted: number (required, >= 0 && <= 5)
+    //   - duaTopic: string (required, 0..200 chars)
+    //   - duaStatus: string (required, 'memorized' | 'learning' | 'not_checked')
+    //   - behaviour: string (required, 'exemplary' | 'good' | 'needs_guidance')
+    //   - behaviourNote: string (required, 0..500 chars)
+    //   - markedBy: string (required, 1..128 chars)
+    //   - markedByName: string (required, 1..120 chars)
+    //   - updatedAt: string | timestamp (required)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -612,6 +632,35 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.updatedAt);
     }
 
+    function isValidTarbiyahRecord(data, recordId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        isValidIsoDateOnly(data.date) &&
+        data.salahStatus in ['all_five', 'partial', 'missed', 'not_checked'] &&
+        data.prayersCompleted is number && data.prayersCompleted >= 0 && data.prayersCompleted <= 5 &&
+        validStringLength('duaTopic', 0, 200) &&
+        data.duaStatus in ['memorized', 'learning', 'not_checked'] &&
+        data.behaviour in ['exemplary', 'good', 'needs_guidance'] &&
+        validStringLength('behaviourNote', 0, 500) &&
+        validStringLength('markedBy', 1, 128) &&
+        validStringLength('markedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
     function isValidTimetableSlot(data, slotId) {
       return hasRequiredFields([
           'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
@@ -690,6 +739,35 @@ service cloud.firestore {
         data.pages is number && data.pages >= 0 && data.pages <= 604 &&
         data.quality in ['excellent', 'good', 'needs_practice'] &&
         validStringLength('remarks', 0, 500) &&
+        validStringLength('markedBy', 1, 128) &&
+        validStringLength('markedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidTarbiyahRecord(data, recordId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        isValidIsoDateOnly(data.date) &&
+        data.salahStatus in ['all_five', 'partial', 'missed', 'not_checked'] &&
+        data.prayersCompleted is number && data.prayersCompleted >= 0 && data.prayersCompleted <= 5 &&
+        validStringLength('duaTopic', 0, 200) &&
+        data.duaStatus in ['memorized', 'learning', 'not_checked'] &&
+        data.behaviour in ['exemplary', 'good', 'needs_guidance'] &&
+        validStringLength('behaviourNote', 0, 500) &&
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
         isValidTimestampOrDateString(data.updatedAt);
@@ -1046,6 +1124,35 @@ service cloud.firestore {
         validStringLength('grade', 1, 10) &&
         data.isAbsent is bool &&
         validStringLength('remarks', 0, 500) &&
+        validStringLength('markedBy', 1, 128) &&
+        validStringLength('markedByName', 1, 120) &&
+        isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidTarbiyahRecord(data, recordId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
+          'date', 'salahStatus', 'prayersCompleted', 'duaTopic', 'duaStatus',
+          'behaviour', 'behaviourNote', 'markedBy', 'markedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('studentId', 1, 128) &&
+        validStringLength('studentName', 1, 120) &&
+        isValidIsoDateOnly(data.date) &&
+        data.salahStatus in ['all_five', 'partial', 'missed', 'not_checked'] &&
+        data.prayersCompleted is number && data.prayersCompleted >= 0 && data.prayersCompleted <= 5 &&
+        validStringLength('duaTopic', 0, 200) &&
+        data.duaStatus in ['memorized', 'learning', 'not_checked'] &&
+        data.behaviour in ['exemplary', 'good', 'needs_guidance'] &&
+        validStringLength('behaviourNote', 0, 500) &&
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
         isValidTimestampOrDateString(data.updatedAt);
@@ -1625,6 +1732,32 @@ service cloud.firestore {
         isInstitutionAdmin(resource.data.tenantId);
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete staff leave requests
+      allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 19. Tarbiyah Records
+    match /tarbiyah_records/{recordId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId) ||
+        isParentOfStudent(resource.data.tenantId, resource.data.studentId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'student' &&
+          resource.data.studentId == request.auth.uid
+        );
+
+      allow create: if isValidTarbiyahRecord(request.resource.data, recordId) && (
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+      );
+
+      allow update: if isValidTarbiyahRecord(request.resource.data, recordId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'classId', 'studentId', 'date']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin (and institution_admin) can delete tarbiyah records
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
     }
 

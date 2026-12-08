@@ -62,13 +62,25 @@ import {
   type StaffLeaveStatus,
   type StaffLeaveType,
 } from "@/lib/staff-logic";
+import {
+  buildTarbiyahRecordId,
+  computeTarbiyahSummary,
+  sanitizePrayersCount,
+  type BehaviourRating,
+  type DuaStatus,
+  type SalahStatus,
+  type TarbiyahRecordDoc,
+  type TarbiyahSummary,
+} from "@/lib/tarbiyah-logic";
 
 export type {
   AnnouncementAudience,
   AnnouncementDoc,
   AnnouncementPriority,
   AnnouncementStatus,
+  BehaviourRating,
   DayOfWeek,
+  DuaStatus,
   ExamDoc,
   ExamResultDoc,
   ExamStatus,
@@ -78,9 +90,12 @@ export type {
   HifzTrackType,
   LeaveRequestDoc,
   LeaveStatus,
+  SalahStatus,
   StaffLeaveRequestDoc,
   StaffLeaveStatus,
   StaffLeaveType,
+  TarbiyahRecordDoc,
+  TarbiyahSummary,
   TimetableSlotDoc,
 };
 
@@ -705,6 +720,8 @@ export interface ChildPortalData {
   records: AttendanceRecordDoc[];
   hifzSummary: HifzProgressSummary;
   hifzRecords: HifzRecordDoc[];
+  tarbiyahSummary: TarbiyahSummary;
+  tarbiyahRecords: TarbiyahRecordDoc[];
 }
 
 export async function fetchStudentHifzHistory(
@@ -861,11 +878,13 @@ export async function fetchParentChildrenPortal(
         classInfo = classSnap.data() as ClassDoc;
       }
     }
-    const [records, hifzRecords] = await Promise.all([
+    const [records, hifzRecords, tarbiyahRecords] = await Promise.all([
       fetchStudentAttendanceHistory(tenantId, profile.id),
       fetchStudentHifzHistory(tenantId, profile.id),
+      fetchStudentTarbiyahHistory(tenantId, profile.id),
     ]);
     const hifzSummary = computeHifzSummary(hifzRecords);
+    const tarbiyahSummary = computeTarbiyahSummary(tarbiyahRecords);
     const summary = {
       total: records.length,
       present: records.filter((r) => r.status === "present").length,
@@ -881,7 +900,16 @@ export async function fetchParentChildrenPortal(
             )
           : 100,
     };
-    results.push({ profile, classInfo, summary, records, hifzSummary, hifzRecords });
+    results.push({
+      profile,
+      classInfo,
+      summary,
+      records,
+      hifzSummary,
+      hifzRecords,
+      tarbiyahSummary,
+      tarbiyahRecords,
+    });
   }
 
   return results;
@@ -1035,6 +1063,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
   const tenantScopedCollections = [
     "attendance_records",
     "hifz_records",
+    "tarbiyah_records",
     "announcements",
     "leave_requests",
     "exams",
@@ -1825,4 +1854,124 @@ export async function reviewStaffLeaveRequest(params: {
     reviewNotes: params.reviewNotes.trim().slice(0, 500),
     reviewedAt: new Date().toISOString(),
   });
+}
+
+export async function fetchStudentTarbiyahHistory(
+  tenantId: string,
+  studentId: string
+): Promise<TarbiyahRecordDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "tarbiyah_records"),
+      where("tenantId", "==", tenantId),
+      where("studentId", "==", studentId)
+    )
+  );
+  return snap.docs
+    .map((d) => d.data() as TarbiyahRecordDoc)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function fetchTarbiyahRoster(
+  tenantId: string,
+  classId: string,
+  date: string
+): Promise<
+  Array<{
+    studentId: string;
+    rollNumber: string;
+    name: string;
+    record: TarbiyahRecordDoc | null;
+  }>
+> {
+  const [studentsSnap, recordsSnap] = await Promise.all([
+    getDocs(
+      query(
+        collection(firestoreDb, "student_profiles"),
+        where("tenantId", "==", tenantId),
+        where("classId", "==", classId),
+        where("status", "==", "active")
+      )
+    ),
+    getDocs(
+      query(
+        collection(firestoreDb, "tarbiyah_records"),
+        where("tenantId", "==", tenantId),
+        where("classId", "==", classId),
+        where("date", "==", date)
+      )
+    ),
+  ]);
+
+  const byStudent: Record<string, TarbiyahRecordDoc> = {};
+  recordsSnap.forEach((d) => {
+    const r = d.data() as TarbiyahRecordDoc;
+    byStudent[r.studentId] = r;
+  });
+
+  return studentsSnap.docs
+    .map((d) => {
+      const s = d.data() as StudentProfileDoc;
+      return {
+        studentId: s.id,
+        rollNumber: s.rollNumber,
+        name: s.name,
+        record: byStudent[s.id] ?? null,
+      };
+    })
+    .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber));
+}
+
+export async function saveTarbiyahRoster(params: {
+  tenantId: string;
+  classId: string;
+  className: string;
+  date: string;
+  markedBy: string;
+  markedByName: string;
+  entries: Array<{
+    studentId: string;
+    studentName: string;
+    salahStatus: SalahStatus;
+    prayersCompleted: number;
+    duaTopic: string;
+    duaStatus: DuaStatus;
+    behaviour: BehaviourRating;
+    behaviourNote: string;
+  }>;
+}): Promise<number> {
+  const batch = writeBatch(firestoreDb);
+  const now = new Date().toISOString();
+
+  for (const entry of params.entries) {
+    const recordId = buildTarbiyahRecordId(
+      params.tenantId,
+      params.classId,
+      entry.studentId,
+      params.date
+    );
+    const ref = doc(firestoreDb, "tarbiyah_records", recordId);
+    const docData: TarbiyahRecordDoc = {
+      id: recordId,
+      tenantId: params.tenantId,
+      classId: params.classId,
+      className: params.className,
+      studentId: entry.studentId,
+      studentName: entry.studentName.trim().slice(0, 120),
+      date: params.date,
+      salahStatus: entry.salahStatus,
+      prayersCompleted: sanitizePrayersCount(entry.prayersCompleted),
+      duaTopic: entry.duaTopic.trim().slice(0, 200),
+      duaStatus: entry.duaStatus,
+      behaviour: entry.behaviour,
+      behaviourNote: entry.behaviourNote.trim().slice(0, 500),
+      markedBy: params.markedBy,
+      markedByName: params.markedByName.trim().slice(0, 120),
+      updatedAt: now,
+    };
+    batch.set(ref, docData, { merge: true });
+  }
+
+  await batch.commit();
+  return params.entries.length;
 }
