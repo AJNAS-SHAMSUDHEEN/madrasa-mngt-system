@@ -13,6 +13,7 @@ const TENANT_COLLECTIONS = [
   "leave_requests",
   "exams",
   "exam_results",
+  "timetable_slots",
   "fee_corrections",
   "fee_payments",
   "fee_records",

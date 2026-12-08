@@ -306,6 +306,22 @@ service cloud.firestore {
     //   - markedByName: string (required, 1..120 chars)
     //   - updatedAt: string | timestamp (required)
     //
+    // Collection: timetable_slots
+    // Document ID: {slotId} (auto-generated)
+    // Fields:
+    //   - id: string (required, == slotId, immutable)
+    //   - tenantId: string (required, 1..128 chars, immutable)
+    //   - classId: string (required, 1..128 chars, immutable)
+    //   - className: string (required, 1..120 chars)
+    //   - teacherId: string (required, 1..128 chars)
+    //   - teacherName: string (required, 1..120 chars)
+    //   - dayOfWeek: string (required, 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')
+    //   - startTime: string (required, 4..10 chars, HH:MM, ^[0-2][0-9]:[0-5][0-9]$)
+    //   - endTime: string (required, 4..10 chars, HH:MM, ^[0-2][0-9]:[0-5][0-9]$, > startTime)
+    //   - subject: string (required, 1..120 chars)
+    //   - room: string (required, 0..60 chars)
+    //   - createdAt: string | timestamp (required, immutable)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -578,6 +594,32 @@ service cloud.firestore {
         isValidTimestampOrDateString(data.updatedAt);
     }
 
+    function isValidTimetableSlot(data, slotId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        data.id is string && data.id == slotId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        data.dayOfWeek in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] &&
+        validStringLength('startTime', 4, 10) &&
+        data.startTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        validStringLength('endTime', 4, 10) &&
+        data.endTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        data.endTime > data.startTime &&
+        validStringLength('subject', 1, 120) &&
+        validStringLength('room', 0, 60) &&
+        isValidTimestampOrDateString(data.createdAt);
+    }
+
     function isValidHifzRecord(data, recordId) {
       return hasRequiredFields([
           'id', 'tenantId', 'classId', 'className', 'studentId', 'studentName',
@@ -606,6 +648,32 @@ service cloud.firestore {
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
         isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidTimetableSlot(data, slotId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        data.id is string && data.id == slotId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        data.dayOfWeek in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] &&
+        validStringLength('startTime', 4, 10) &&
+        data.startTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        validStringLength('endTime', 4, 10) &&
+        data.endTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        data.endTime > data.startTime &&
+        validStringLength('subject', 1, 120) &&
+        validStringLength('room', 0, 60) &&
+        isValidTimestampOrDateString(data.createdAt);
     }
 
     function isValidFeeSettings(data, tenantId) {
@@ -909,6 +977,32 @@ service cloud.firestore {
         validStringLength('markedBy', 1, 128) &&
         validStringLength('markedByName', 1, 120) &&
         isValidTimestampOrDateString(data.updatedAt);
+    }
+
+    function isValidTimetableSlot(data, slotId) {
+      return hasRequiredFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'tenantId', 'classId', 'className', 'teacherId', 'teacherName',
+          'dayOfWeek', 'startTime', 'endTime', 'subject', 'room', 'createdAt'
+        ]) &&
+        data.id is string && data.id == slotId &&
+        validStringLength('tenantId', 1, 128) &&
+        validStringLength('classId', 1, 128) &&
+        validStringLength('className', 1, 120) &&
+        validStringLength('teacherId', 1, 128) &&
+        validStringLength('teacherName', 1, 120) &&
+        data.dayOfWeek in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] &&
+        validStringLength('startTime', 4, 10) &&
+        data.startTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        validStringLength('endTime', 4, 10) &&
+        data.endTime.matches("^[0-2][0-9]:[0-5][0-9]$") &&
+        data.endTime > data.startTime &&
+        validStringLength('subject', 1, 120) &&
+        validStringLength('room', 0, 60) &&
+        isValidTimestampOrDateString(data.createdAt);
     }
 
     // ===============================================================
@@ -1369,6 +1463,39 @@ service cloud.firestore {
 
       // Building-stage cleanup: super_admin (and institution_admin) can delete exam results
       allow delete: if isSuperAdmin() || isInstitutionAdmin(resource.data.tenantId);
+    }
+
+    // 17. Timetable Slots
+    match /timetable_slots/{slotId} {
+      allow read: if isInstitutionAdmin(resource.data.tenantId) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          userRole() == 'teacher' &&
+          (
+            resource.data.teacherId == request.auth.uid ||
+            isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+          )
+        ) ||
+        (
+          isSameTenant(resource.data.tenantId) &&
+          (userRole() == 'parent' || userRole() == 'student')
+        );
+
+      allow create: if isValidTimetableSlot(request.resource.data, slotId) && (
+        isInstitutionAdmin(request.resource.data.tenantId) ||
+        isAssignedTeacherOfClass(request.resource.data.tenantId, request.resource.data.classId)
+      );
+
+      allow update: if isValidTimetableSlot(request.resource.data, slotId) &&
+        areImmutableFieldsUnchanged(['id', 'tenantId', 'classId', 'createdAt']) && (
+          isInstitutionAdmin(resource.data.tenantId) ||
+          isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId)
+        );
+
+      // Building-stage cleanup: super_admin, institution_admin, or assigned class teacher can delete timetable slots
+      allow delete: if isSuperAdmin() ||
+        isInstitutionAdmin(resource.data.tenantId) ||
+        isAssignedTeacherOfClass(resource.data.tenantId, resource.data.classId);
     }
 
     // Default deny all other paths

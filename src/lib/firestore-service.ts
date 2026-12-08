@@ -52,12 +52,18 @@ import {
   type ExamResultDoc,
   type ExamStatus,
 } from "@/lib/exam-logic";
+import {
+  isValidTimeRange,
+  type DayOfWeek,
+  type TimetableSlotDoc,
+} from "@/lib/timetable-logic";
 
 export type {
   AnnouncementAudience,
   AnnouncementDoc,
   AnnouncementPriority,
   AnnouncementStatus,
+  DayOfWeek,
   ExamDoc,
   ExamResultDoc,
   ExamStatus,
@@ -67,6 +73,7 @@ export type {
   HifzTrackType,
   LeaveRequestDoc,
   LeaveStatus,
+  TimetableSlotDoc,
 };
 
 export type UserRole =
@@ -1024,6 +1031,7 @@ export async function deleteTenantAndAllData(tenantId: string): Promise<number> 
     "leave_requests",
     "exams",
     "exam_results",
+    "timetable_slots",
     "fee_corrections",
     "fee_payments",
     "fee_records",
@@ -1572,4 +1580,137 @@ export async function fetchStudentExamResults(
   return snap.docs
     .map((d) => d.data() as ExamResultDoc)
     .sort((a, b) => b.examDate.localeCompare(a.examDate));
+}
+
+export async function createTimetableSlot(params: {
+  tenantId: string;
+  classId: string;
+  className: string;
+  teacherId: string;
+  teacherName: string;
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  subject: string;
+  room: string;
+}): Promise<TimetableSlotDoc> {
+  if (!isValidTimeRange(params.startTime, params.endTime)) {
+    throw new Error("End time must be after start time (HH:MM).");
+  }
+  const subject = params.subject.trim().slice(0, 120);
+  if (!subject) {
+    throw new Error("Subject is required.");
+  }
+
+  const ref = doc(collection(firestoreDb, "timetable_slots"));
+  const docData: TimetableSlotDoc = {
+    id: ref.id,
+    tenantId: params.tenantId,
+    classId: params.classId,
+    className: params.className.trim().slice(0, 120),
+    teacherId: params.teacherId,
+    teacherName: params.teacherName.trim().slice(0, 120),
+    dayOfWeek: params.dayOfWeek,
+    startTime: params.startTime,
+    endTime: params.endTime,
+    subject,
+    room: params.room.trim().slice(0, 60),
+    createdAt: new Date().toISOString(),
+  };
+  await setDoc(ref, docData);
+  return docData;
+}
+
+export async function deleteTimetableSlot(slotId: string): Promise<void> {
+  await deleteDoc(doc(firestoreDb, "timetable_slots", slotId));
+}
+
+export async function fetchAllTenantTimetable(
+  tenantId: string
+): Promise<TimetableSlotDoc[]> {
+  const snap = await getDocs(
+    query(
+      collection(firestoreDb, "timetable_slots"),
+      where("tenantId", "==", tenantId)
+    )
+  );
+  return snap.docs.map((d) => d.data() as TimetableSlotDoc);
+}
+
+export async function fetchTeacherTimetable(
+  tenantId: string,
+  teacherUid: string,
+  teacherClassIds: string[]
+): Promise<TimetableSlotDoc[]> {
+  const queries = [
+    getDocs(
+      query(
+        collection(firestoreDb, "timetable_slots"),
+        where("tenantId", "==", tenantId),
+        where("teacherId", "==", teacherUid)
+      )
+    ),
+    ...teacherClassIds.filter(Boolean).map((classId) =>
+      getDocs(
+        query(
+          collection(firestoreDb, "timetable_slots"),
+          where("tenantId", "==", tenantId),
+          where("classId", "==", classId)
+        )
+      )
+    ),
+  ];
+
+  const snapshots = await Promise.all(queries);
+  const byId = new Map<string, TimetableSlotDoc>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const slot = d.data() as TimetableSlotDoc;
+      byId.set(slot.id, slot);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+export async function fetchClassTimetable(
+  tenantId: string,
+  classIds: string[]
+): Promise<TimetableSlotDoc[]> {
+  const cleanIds = classIds.filter(Boolean);
+  if (cleanIds.length === 0) return [];
+  const snapshots = await Promise.all(
+    cleanIds.map((classId) =>
+      getDocs(
+        query(
+          collection(firestoreDb, "timetable_slots"),
+          where("tenantId", "==", tenantId),
+          where("classId", "==", classId)
+        )
+      )
+    )
+  );
+  const byId = new Map<string, TimetableSlotDoc>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const slot = d.data() as TimetableSlotDoc;
+      byId.set(slot.id, slot);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+export async function fetchTenantTeachers(
+  tenantId: string
+): Promise<AppUser[]> {
+  const snap = await getDocs(
+    query(collection(firestoreDb, "users"), where("tenantId", "==", tenantId))
+  );
+  return snap.docs
+    .map((d) => d.data() as AppUser)
+    .filter(
+      (u) =>
+        u.status !== "suspended" &&
+        (u.role === "teacher" || u.role === "institution_admin")
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
