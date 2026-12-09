@@ -18,6 +18,12 @@ import {
   AlertTriangle,
   Megaphone,
   HeartHandshake,
+  Bell,
+  Search,
+  CalendarCheck,
+  Award,
+  Clock as ClockIcon,
+  ShieldCheck,
 } from "lucide-react";
 import {
   AnnouncementDoc,
@@ -47,6 +53,7 @@ export default function StudentPortalClient({
   const [announcements, setAnnouncements] = useState<AnnouncementDoc[]>([]);
   const [selectedView, setSelectedView] = useState<"all" | number>(0);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -106,17 +113,23 @@ export default function StudentPortalClient({
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading records...
+      <div className="p-12 text-center text-sm text-slate-600 flex flex-col items-center justify-center gap-3">
+        <img src="/brand/mark.svg" alt="Madrasati" className="h-10 w-auto animate-pulse" />
+        <div className="flex items-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin text-brand-primary" />
+          <span>Loading records...</span>
+        </div>
       </div>
     );
   }
 
   if (children.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        No linked student profiles found. Please contact your Madrasa teacher or administrator.
+      <div className="liquid-glass rounded-3xl p-8 text-center space-y-3">
+        <img src="/brand/mark.svg" alt="Madrasati" className="mx-auto h-10 w-auto opacity-80" />
+        <p className="text-sm text-slate-600">
+          No linked student profiles found. Please contact your Madrasa teacher or administrator.
+        </p>
       </div>
     );
   }
@@ -132,65 +145,128 @@ export default function StudentPortalClient({
       ? current.records
       : current.records.filter((r) => r.status === statusFilter);
 
+  const quickTiles = [
+    {
+      label: "Attendance",
+      href: "#attendance-section",
+      icon: CheckCircle2,
+      color: "bg-emerald-50 text-emerald-700",
+      onClick: () => {
+        if (isAllView) setSelectedView(0);
+      },
+    },
+    {
+      label: "Hifz / Tilawah",
+      href: "#hifz-section",
+      icon: BookOpen,
+      color: "bg-brand-primary-soft text-brand-primary",
+      onClick: () => {
+        if (isAllView) setSelectedView(0);
+      },
+    },
+    {
+      label: "Prayer & Dua",
+      href: "#tarbiyah-section",
+      icon: HeartHandshake,
+      color: "bg-rose-50 text-rose-700",
+      onClick: () => {
+        if (isAllView) setSelectedView(0);
+      },
+    },
+    {
+      label: "Time Table",
+      href: "/dashboard/student/timetable",
+      icon: ClockIcon,
+      color: "bg-sky-50 text-sky-700",
+    },
+    {
+      label: "Apply Leave",
+      href: "/dashboard/student/leave",
+      icon: CalendarCheck,
+      color: "bg-amber-50 text-amber-700",
+    },
+    {
+      label: "Results",
+      href: "/dashboard/student/results",
+      icon: Award,
+      color: "bg-indigo-50 text-indigo-700",
+    },
+    {
+      label: "Fees",
+      href: "/dashboard/student/fees",
+      icon: Wallet,
+      color: "bg-brand-accent-soft text-amber-900",
+    },
+    {
+      label: "Messages",
+      href: "/dashboard/student/announcements",
+      icon: Megaphone,
+      color: "bg-purple-50 text-brand-primary",
+    },
+    {
+      label: "Profile & DPDP",
+      href: "/dashboard/student/privacy",
+      icon: ShieldCheck,
+      color: "bg-slate-100 text-slate-700",
+    },
+  ].filter((t) =>
+    searchQuery.trim()
+      ? t.label.toLowerCase().includes(searchQuery.trim().toLowerCase())
+      : true
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Greeting + Notification Bell */}
+      <div className="liquid-glass rounded-3xl p-5 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Assalamu Alaikum, {userName}
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
+            Assalamu Alaikum
+          </p>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            {userName}
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-500 mt-0.5">
             {children.length > 1
-              ? "View all children together or select a child for detailed attendance."
-              : "View student profile and attendance records."}
+              ? `${children.length} children linked • Switch students below`
+              : `${current.profile.name} • ${current.classInfo?.name || "Madrasa"}`}
           </p>
         </div>
-        <Link
-          href="/dashboard/student/fees"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition self-start sm:self-auto"
-        >
-          <Wallet className="h-3.5 w-3.5" />
-          View Fees (₹{familySummary.totalBalance.toLocaleString("en-IN")} Due)
-        </Link>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/student/announcements"
+            aria-label="Messages and Notices"
+            className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white/90 text-slate-700 hover:text-brand-primary transition shadow-sm"
+          >
+            <Bell className="h-5 w-5" />
+            {announcements.length > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-slate-950 shadow">
+                {announcements.length}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
 
-      {announcements.length > 0 && (
-        <Link
-          href="/dashboard/student/announcements"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm hover:bg-amber-50 transition"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-              <Megaphone className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase text-amber-800">
-                  Latest Notice
-                </span>
-                {announcements.length > 1 && (
-                  <span className="text-[11px] text-amber-700">
-                    (+{announcements.length - 1} more)
-                  </span>
-                )}
-              </div>
-              <p className="truncate font-semibold text-slate-900">
-                {announcements[0].title}
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1 shrink-0 text-xs font-semibold text-amber-800">
-            View All <ArrowRight className="h-3.5 w-3.5" />
-          </span>
-        </Link>
-      )}
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="h-4 w-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search Attendance, Hifz, Fees, Timetable, Results..."
+          className="liquid-glass w-full rounded-2xl pl-11 pr-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-primary/25"
+        />
+      </div>
 
-      {/* Multi-Child Switcher for Parents */}
+      {/* Direct Student Switcher on Dashboard */}
       {children.length > 1 && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 mr-1">
+        <div className="liquid-glass rounded-2xl p-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-primary mr-1">
             <Users className="h-4 w-4" />
-            Children:
+            Switch Child:
           </span>
           <button
             type="button"
@@ -198,7 +274,7 @@ export default function StudentPortalClient({
             className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
               selectedView === "all"
                 ? "bg-brand-primary text-white shadow-sm"
-                : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
+                : "bg-white/80 border border-slate-200 text-slate-700 hover:bg-white"
             }`}
           >
             All Children ({children.length})
@@ -211,16 +287,111 @@ export default function StudentPortalClient({
                 setSelectedView(idx);
                 setStatusFilter("all");
               }}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 selectedView === idx
                   ? "bg-brand-primary text-white shadow-sm"
-                  : "bg-white border border-emerald-200 text-slate-700 hover:bg-emerald-100/60"
+                  : "bg-white/80 border border-slate-200 text-slate-700 hover:bg-white"
               }`}
             >
+              <span
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                  selectedView === idx
+                    ? "bg-brand-accent text-slate-950"
+                    : "bg-brand-primary-soft text-brand-primary"
+                }`}
+              >
+                {child.profile.name.slice(0, 1).toUpperCase()}
+              </span>
               {child.profile.name} ({child.profile.rollNumber})
             </button>
           ))}
         </div>
+      )}
+
+      {/* Academics & Services Tile Grid (3 Columns Mobile, 5 Columns Desktop) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">Academics &amp; Services</h2>
+          <Link
+            href="/dashboard/student/fees"
+            className="text-xs font-semibold text-brand-primary hover:underline"
+          >
+            Fee Due: ₹{familySummary.totalBalance.toLocaleString("en-IN")}
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3">
+          {quickTiles.map((tile) => {
+            const Icon = tile.icon;
+            const isAnchor = tile.href.startsWith("#");
+            if (isAnchor) {
+              return (
+                <a
+                  key={tile.label}
+                  href={tile.href}
+                  onClick={tile.onClick}
+                  className="liquid-glass rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center hover:scale-[1.02] transition"
+                >
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tile.color}`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-800 leading-tight">
+                    {tile.label}
+                  </span>
+                </a>
+              );
+            }
+            return (
+              <Link
+                key={tile.label}
+                href={tile.href}
+                className="liquid-glass rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center hover:scale-[1.02] transition"
+              >
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tile.color}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-slate-800 leading-tight">
+                  {tile.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {announcements.length > 0 && (
+        <Link
+          href="/dashboard/student/announcements"
+          className="liquid-glass flex items-center justify-between gap-3 rounded-2xl border-brand-accent-border bg-brand-accent-soft/70 px-4 py-3 text-sm hover:bg-brand-accent-soft transition"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-accent text-slate-950">
+              <Megaphone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase text-amber-900">
+                  Latest Notice
+                </span>
+                {announcements.length > 1 && (
+                  <span className="text-[11px] text-amber-800">
+                    (+{announcements.length - 1} more)
+                  </span>
+                )}
+              </div>
+              <p className="truncate font-semibold text-slate-900">
+                {announcements[0].title}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 shrink-0 text-xs font-bold text-brand-primary">
+            Open Messages <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
       )}
 
       {/* ALL CHILDREN COMBINED SUMMARY VIEW */}
@@ -357,7 +528,8 @@ export default function StudentPortalClient({
       ) : (
         /* SINGLE CHILD DETAILED VIEW */
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Attendance Summary */}
+          <div id="attendance-section" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
                 Attendance Rate
@@ -563,7 +735,7 @@ export default function StudentPortalClient({
           </div>
 
           {/* Hifz & Tilawah Progress */}
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <div id="hifz-section" className="liquid-glass rounded-2xl overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BookOpen className="h-5 w-5 text-brand-primary" />
@@ -686,7 +858,7 @@ export default function StudentPortalClient({
           </div>
 
           {/* Prayer, Dua & Behaviour Log */}
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          <div id="tarbiyah-section" className="liquid-glass rounded-2xl overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
                 <HeartHandshake className="h-5 w-5 text-brand-primary" />
